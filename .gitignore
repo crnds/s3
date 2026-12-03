@@ -1,5 +1,6 @@
 # Seller package, factory backup, city list (~1.1GB) — kept locally, never tracked
 docs/
+JC3248W535EN/
 # cats/ is tracked: its GIFs are embedded in the firmware (tools/embed_cats.py).
 # Library source: tools/prepare_cat_gifs.py --width 480 --height 320
 cats_raw/
