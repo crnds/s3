@@ -16,6 +16,7 @@ src/config.h
 __pycache__/
 *.pyc
 .DS_Store
+*.blend1
 shots/
 # tools/sim_check.mjs: Playwright installed ad hoc (no package.json), failure output
 node_modules/
