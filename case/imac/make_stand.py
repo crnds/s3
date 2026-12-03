@@ -1,6 +1,6 @@
 """iMac (2021+)-style bent-blade stand with a tilting hinge (run inside Blender).
 
-    p = "/Users/eunitembam2/s3/S3-imac/make_stand.py"; exec(open(p).read(), {"__file__": p})
+    p = "/Users/eunitembam2/s3/case/imac/make_stand.py"; exec(open(p).read(), {"__file__": p})
 
 Runs make_case.py first (STAND = "tilt"), then builds and exports:
 
