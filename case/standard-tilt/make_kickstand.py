@@ -40,7 +40,7 @@ AXIS_BEHIND, HINGE_D, TONGUE_HALF, BORE_D = CASE["AXIS_BEHIND"], CASE["HINGE_D"]
 TILT_SHOW = 22.0
 
 # leg: one convex taper from the knuckle (HINGE_D) down to a round foot
-LEG_L = 34.0              # hinge axis -> foot centre
+LEG_L = 25.0              # hinge axis -> foot centre
 FOOT_R = 4.0              # foot radius (the leg is 2 * FOOT_R thick at the foot)
 LEG_W = 44.0              # = hinge length, cap face to cap face
 FORK_D = 18.0             # the tongue's slot runs this far down the leg from the axis
