@@ -1,12 +1,14 @@
 """Low-poly hump-back case for the JC3248W535 (Guition 3.5", ESP32-S3): one printed part, its own stand.
 
-Forked from ../hump-warp: the same lopsided hump, cut into flat polygons with sharp edges. Two of its
-sides are feet, leaning in by 90 - SCREEN_DEG and running on to the front edge so the case can't
-fall on its face:
+Forked from ../hump-warp: the same lopsided hump, cut into flat polygons with sharp edges. Three of its
+sides are feet, leaning in by 90 - SCREEN_DEG and starting just behind the front (FOOT_AT) so the
+case can't fall on its face:
   - the bottom, for standing in landscape;
+  - the top, for landscape upside down (turn the picture with Settings > Rotation);
   - the +X end (left, seen from behind), for standing in portrait with the USB socket at the top.
 The rest is the convex hull of the body, the rear face (REAR) and a few points between them (PEAKS),
-so every side is a flat facet. Move a point and the facets follow.
+so every side is a flat facet. Move a point and the facets follow. One facet (SHARD) is left out
+altogether: it lies over the USB socket, and that hole is the way in for the plug.
 
 Build it with
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python make_case.py
@@ -15,8 +17,8 @@ Build it with
 1 Blender unit = 1 mm.
 
 Print: flat on the hump's rear face, screen opening up, exactly as case.stl loads. No supports,
-0.2 mm layers. The hump is open to the screen pocket, so it has no ceiling; no facet leans out more than about 48 degrees; the screw seats have
-a stepped roof so their holes are never printed in mid-air.
+0.2 mm layers. The hump is open to the screen pocket, so it has no ceiling; no facet leans
+out more than about 45 degrees; the screw seats have a stepped roof so their holes are never printed in mid-air.
 
 How it mounts (the seller's "slot method", JC3248W535EN/3-Structure_Diagram): the module
 drops into the pocket so the glass sits flush, and the four short screws from behind go
@@ -49,32 +51,39 @@ GLASS_TO_BACK = 11.0                 # (measured) glass front -> back face of th
 LAYER = 0.2              # print layer height
 SCREEN_DEG = 75.0        # screen to desk, both ways up
 HUMP_D = 34.0            # depth behind the body, whole layers. This is how far back the feet reach: more = steadier
-# the rear face's corners (x, y), anticlockwise from the front; None = on a foot
-REAR = ((-23.5, None), (36.9, None), (None, -20.6), (None, 7.5), (15.5, 15.9), (-12.3, 14.3), (-24.4, 2.0))
+# the rear face's corners (x, y), anticlockwise from the front; None = on the bottom or
+# the +X foot, TOP = on the top one
+TOP = math.inf
+REAR = ((-20.9, None), (25.5, None), (None, -9.8), (None, 2.0), (28.5, 14.0), (14.0, TOP), (-5.0, TOP))
 # the corners between the rear face and the body: (x, y, depth behind the body)
-PEAKS = ((32.3, 26.0, 18.6), (-11.5, 30.6, 18.6), (-36.0, 23.2, 11.4), (-47.1, -0.4, 11.7), (-40.5, -17.6, 17.6))
+PEAKS = ((35.5, 21.5, 20.0), (27.0, 25.9, 17.5), (-19.5, 21.5, 26.0), (-28.5, 26.4, 13.0))
+# the facet that is left out for the USB plug: two corners on the rear face, then two further up, the
+# first with its depth; the last one's depth follows, so that the four lie in one plane
+SHARD = ((-32.5, -14.0), (-21.5, 15.1), (-49.3, 21.7, 5.6), (-44.0, -6.2))
 CL = 0.75                # pocket clearance per side (from standard-tilt: 0.25 printed too tight)
-WALL = 2.0               # everywhere, the hump included
+WALL = 2.0               # the hump
+RIM = 2.5                # the frame: edge of the glass -> outer edge of the case, on all four sides
+FOOT_AT = 2.8            # how far behind the front the feet start. Nearer = steadier, but they cut in closer to the module
+FOOT_WALL = 1.25         # between the module's pocket and the feet
 BACK_GAP = 0.7           # housing back -> the guide tubes and the top of the hump
-CORNER_CUT = 4.5         # the outer corners are cut off flat, this far along each side
+CORNER_CUT = 3.0         # the outer corners are cut off flat, this far along each side
 BED_CHAMFER = (0.4, 0.6) # inset and height along the feet's rear edges, against elephant's foot
-FRONT_CUT = 1.2          # chamfer along the front outer edge
-LIP_CUT = 0.5            # chamfer along the pocket's lip, round the glass
+FRONT_CUT = 0.6          # chamfer along the front outer edge
+LIP_CUT = 0.4            # chamfer along the pocket's lip, round the glass
 
 SCREW_CLEAR_D = 3.4
 SCREW_HEAD_D = 8.0       # head recess (measured on the real screws)
 SCREW_L = 3.0            # under the head to the tip (measured)
 SCREW_WEB = 1.0          # plastic between the head and the boss; the screw bites SCREW_L - SCREW_WEB
 CUP_D = SCREW_HEAD_D + 2 * 1.2
-NOTCH_AT = (6.0, 3.0)    # how far behind the body the screw holes open out: through the feet, through the top
+NOTCH_AT = -2.9          # how far behind the body the screw holes open out through the feet
 
-USB_WIN = ((-43.5, -2.5), (-39.5, -6.5), (-30.5, -6.5), (-27.5, -3.5), (-27.5, 13.5), (-31.5, 17.5), (-40.5, 17.5), (-43.5, 14.5))
 PIN_D = 3.0              # guide tubes to BOOT / RST / battery switch, for a paper clip
 TUBE_D = PIN_D + 4.0
 
 # ------------------------------------------------------------------- derived
 PX, PY = BW / 2 + CL, BH / 2 + CL
-W, H = 2 * (PX + WALL), 2 * (PY + WALL)
+W, H = BW + 2 * RIM, BH + 2 * RIM
 Z_FRONT = 0.0
 Z_IN = -GLASS_TO_BACK - BACK_GAP      # just behind the module
 Z_BACK = Z_IN - WALL                  # where the body ends and the hump starts
@@ -90,23 +99,30 @@ boolean, rbox, cyl = L.boolean, L.rbox, L.cyl
 
 # ----------------------------------------------------------------- the shell
 def body(z, d=0.0):
-    """Corners of the body at depth z, d mm inside its sides. The bottom and ends lie in the foot planes."""
-    s, c = z - Z_BACK, CORNER_CUT - d * (2 - math.sqrt(2))
-    hx, y0, y1 = W / 2 + s * T - d, -H / 2 - s * T + d, H / 2 - d
-    return [(-hx + c, y0, z), (hx - c, y0, z), (hx, y0 + c, z), (hx, y1 - c, z),
-            (hx - c, y1, z), (-hx + c, y1, z), (-hx, y1 - c, z), (-hx, y0 + c, z)]
+    """Corners of the body at depth z, d mm inside its sides. From FOOT_AT back, the bottom, the top
+    and the +X end lie in the foot planes."""
+    s, c = min(z + FOOT_AT, 0.0), CORNER_CUT - d * (2 - math.sqrt(2))
+    x0, x1, y0, y1 = -W / 2 + d, W / 2 + s * T - d, -H / 2 - s * T + d, H / 2 + s * T - d
+    return [(x0 + c, y0, z), (x1 - c, y0, z), (x1, y0 + c, z), (x1, y1 - c, z),
+            (x1 - c, y1, z), (x0 + c, y1, z), (x0, y1 - c, z), (x0, y0 + c, z)]
 
 def rear(z, d=0.0):
     """Corners of the rear face, d mm in from the feet, or its feet's corners further up at z."""
-    x1, y0 = W / 2 + (z - Z_BACK) * T - d, -H / 2 - (z - Z_BACK) * T + d
-    return [(x1 if x is None else x, y0 if y is None else y, z) for x, y in REAR if z == Z_REAR or None in (x, y)]
+    x1, y0 = W / 2 + (z + FOOT_AT) * T - d, -H / 2 - (z + FOOT_AT) * T + d
+    return [(x1 if x is None else x, y0 if y is None else -y0 if y == TOP else y, z) for x, y in REAR
+            if z == Z_REAR or None in (x, y) or y == TOP]
 
-peaks = [(x, y, Z_BACK - s) for x, y, s in PEAKS]
-case = L.hull("Case", rear(Z_REAR, BED_CHAMFER[0]) + rear(Z_REAR + BED_CHAMFER[1]) + peaks + body(Z_BACK) +
+s1, s2, s3 = (Vector((*p[:2], Z_BACK - (p[2] if len(p) > 2 else HUMP_D))) for p in SHARD[:3])
+shard_n = (s2 - s1).cross(s3 - s1).normalized()
+shard_n *= -math.copysign(1, shard_n.z)                # out of the case, so towards the rear
+x, y = SHARD[3]
+shard = [s1, s2, s3, Vector((x, y, s1.z - (shard_n.x * (x - s1.x) + shard_n.y * (y - s1.y)) / shard_n.z))]
+peaks = [(x, y, Z_BACK - s) for x, y, s in PEAKS] + shard
+case = L.hull("Case", rear(Z_REAR, BED_CHAMFER[0]) + rear(Z_REAR + BED_CHAMFER[1]) + peaks + body(Z_BACK) + body(-FOOT_AT) +
               body(Z_FRONT - FRONT_CUT) + body(Z_FRONT, FRONT_CUT))
 
 # the hump's hollow: every side of the outside moved in by WALL, and what those planes enclose
-ob = L.hull("planes", rear(Z_REAR) + peaks + body(Z_BACK) + body(Z_FRONT))
+ob = L.hull("planes", rear(Z_REAR) + peaks + body(Z_BACK) + body(-FOOT_AT) + body(Z_FRONT - FRONT_CUT))
 planes = []              # (normal, distance): inside is normal . p <= distance
 for f in ob.data.polygons:
     n, k = f.normal.copy(), f.normal.dot(f.center) - WALL
@@ -129,6 +145,9 @@ inside = L.hull("cut_inside", hollow)
 R_IN, g = BOARD_R + CL, LIP_CUT + 1.0
 boolean(inside, L.rrect_loft("pocket", [(2 * PX, 2 * PY, R_IN, Z_IN), (2 * PX, 2 * PY, R_IN, Z_FRONT - LIP_CUT),
                                        (2 * (PX + g), 2 * (PY + g), R_IN + g, Z_FRONT + 1.0)]), 'UNION')
+
+# behind the glass the feet cut in under the module: keep FOOT_WALL there
+boolean(inside, L.hull("footwall", body(Z_REAR - 5.0, FOOT_WALL) + body(-FOOT_AT, FOOT_WALL) + body(Z_FRONT + 2.0, FOOT_WALL)), 'INTERSECT')
 
 # what stays standing in the hollow: screw columns up to the corner bosses, each run into the two
 # walls of its corner, and the guide tubes. Both reach down to the rear face
@@ -162,29 +181,29 @@ for x, y in BOSSES:
     # further back the hole runs out through the sides. Where a side is steep, open it up there,
     # spreading at 45 degrees, or it would leave walls that thin out to nothing
     sx, sy, d = math.copysign(1, x), math.copysign(1, y), SCREW_HEAD_D
-    foot, top = NOTCH_AT
-    cuts = {(1, -1): ((foot, ((1, 0), (0, 1), (1, 1))),), (1, 1): ((foot, ((1, 0), (0, 1), (1, 1))), (top, ((0, 1),))),
-            (-1, -1): ((foot, ((0, 1),)),), (-1, 1): ()}[sx, sy]
-    for back, ways in cuts:
-        pts = []
-        for z, g in ((Z_BACK - back, 0.0), (Z_BACK - back - 12.0, 12.0), (Z_REAR - 1.0, 12.0)):
-            for gx, gy in ((0, 0),) + ways:
-                pts += L.rrect_pts(x + sx * gx * g, y + sy * gy * g, d, d, d / 2, z, 16)
-        boolean(case, L.hull("cut_notch", pts), 'DIFFERENCE')
+    ways = ((1, 0), (0, 1), (1, 1)) if sx > 0 else ((0, 1),)      # the -X end is not a foot
+    pts = []
+    for z, g in ((Z_BACK - NOTCH_AT, 0.0), (Z_BACK - NOTCH_AT - 12.0, 12.0), (Z_REAR - 1.0, 12.0)):
+        for gx, gy in ((0, 0),) + ways:
+            pts += L.rrect_pts(x + sx * gx * g, y + sy * gy * g, d, d, d / 2, z, 16)
+    boolean(case, L.hull("cut_notch", pts), 'DIFFERENCE')
 
-# openings, straight through the hump
-boolean(case, L.hull("cut_usb", [(x, y, z) for x, y in USB_WIN for z in (Z_REAR - 1, Z_IN)]), 'DIFFERENCE')
-# paper-clip holes. BOOT and RST are 3.5 mm apart, so they share one slot, with a funnel at the
-# rear face; the battery switch's comes out on the top facet
+# openings
+# the USB facet: cut from its creases to the matching creases inside, so the walls round it keep their
+# thickness. A hair wider than both, so that no two surfaces coincide
+def wider(pts, by=0.05):
+    mid = sum(pts, Vector()) / len(pts)
+    return [p + (p - mid).normalized() * by for p in pts]
+k = shard_n.dot(s1) - WALL
+outer, inner = wider(shard), wider([p for p in hollow if abs(shard_n.dot(p) - k) < 1e-2])
+boolean(case, L.hull("cut_usb", outer + [p + shard_n for p in outer] + inner + [p - shard_n for p in inner]), 'DIFFERENCE')
+# paper-clip holes, coming out on the sloping facets. BOOT and RST are 3.5 mm apart, so they share one slot
 for btns in TUBES:
-    cuts = [(PIN_D, Z_REAR - 1, PIN_D, Z_IN + 1)]
-    if len(btns) > 1:
-        cuts.append((PIN_D + 3, Z_REAR - 1, PIN_D - 1, Z_REAR + 1.5))   # its tip ends inside the hole
-    for (d0, z0, d1, z1), seg in zip(cuts, (16, 13)):      # unequal, so no edges of the two coincide
-        pts = []
-        for x, y in btns:
-            pts += L.rrect_pts(x, y, d0, d0, d0 / 2, z0, seg) + L.rrect_pts(x, y, d1, d1, d1 / 2, z1, seg)
-        boolean(case, L.hull("cut_pin", pts), 'DIFFERENCE')
+    pts = []
+    for x, y in btns:
+        for z in (Z_REAR - 1, Z_IN + 1):
+            pts += L.rrect_pts(x, y, PIN_D, PIN_D, PIN_D / 2, z, 16)
+    boolean(case, L.hull("cut_pin", pts), 'DIFFERENCE')
 
 if L.stats(case)[0]:      # only when needed: on a sound mesh the weld can itself pinch an edge
     L.clean(case)
@@ -201,7 +220,7 @@ print(f"case {d.x:.1f} x {d.y:.1f} x {d.z:.1f} mm, hump {HUMP_D:.1f}, {n} tris, 
 def standing(side):
     """Local (Y up) -> world, with the foot that starts `side` / 2 below the centre on the desk."""
     M = Matrix(((1, 0, 0, 0), (0, S, -C, 0), (0, C, S, 0), (0, 0, 0, 1)))
-    M.translation = -(M @ Vector((0, -side / 2, Z_BACK)))
+    M.translation = -(M @ Vector((0, -side / 2, -FOOT_AT)))
     return M
 
 if bpy.app.background:
