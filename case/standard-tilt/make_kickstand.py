@@ -1,4 +1,4 @@
-"""Desk kickstand on the iMac stand's tilt hinge (run inside Blender).
+"""Desk kickstand on a tilt hinge (run inside Blender).
 
     p = "/Users/eunitembam2/s3/case/standard-tilt/make_kickstand.py"; exec(open(p).read(), {"__file__": p})
 
@@ -7,13 +7,16 @@ builds and exports:
 
   kickstand.stl    hinge knuckles + one plain symmetric leg       print standing on the foot
   hinge_bolt.stl   10 x 2 printable bolt, round cap = left hinge end       print cap down
-  hinge_nut.stl    knurled round cap nut = right hinge end                print cap down
+  hinge_nut.stl    fluted knob on a long stem = right hinge end           print knob down
   thread_test_bolt.stl / thread_test_nut.stl                              print these first
 
 Like a photo frame: the case stands on its bottom edge and leans back onto the
-leg. The hinge is the one from ../imac/make_stand.py (knuckle | the case's
-tongue | knuckle on one 10 mm bolt): loosen the knurled nut, set the angle,
-tighten. The leg ends in a round foot, so it meets the desk squarely at any angle.
+leg. The hinge is knuckle | the case's tongue | knuckle on one 10 mm bolt: loosen
+the knob, set the angle, tighten. The nut's stem runs right through the right
+knuckle and presses the tongue onto the left one (bolt cap > left knuckle > tongue
+< stem < knob), so nothing has to bend and any play up to MAX_PLAY closes. (The
+first print squeezed the knuckles together instead: the bolt bottomed in the nut
+first, and the knuckles are too stiff to close by hand anyway.) The leg ends in a round foot, so it meets the desk squarely at any angle.
 
 World frame: desk z = 0, viewer at -Y, tilt axis along X. Tilt t = screen lean
 back from vertical. Leg frame (the part's own): axis along X at the origin, leg
@@ -51,13 +54,21 @@ LEG_SEC_R = 3.5           # corner radius of the leg's sections
 FOOT_FLAT = 0.6           # flat shaved off the foot's underside for the print bed (the desk
                           # touches the foot 54+ degrees round its curve, clear of the flat)
 
-# hinge (same as the iMac stand; HINGE_D, TONGUE_HALF, BORE_D come from make_case.py)
-GAP = 0.3                 # tongue to knuckle, each side: the friction squeeze
+# hinge (HINGE_D, TONGUE_HALF, BORE_D come from make_case.py)
+GAP_L, GAP_R = 0.05, 0.25 # tongue to knuckle: left is the clamped face, right is the sliding fit
 BOLT_D, PITCH = 10.0, 2.0
-CAP_T = 4.0               # bolt cap and nut cap length outside the knuckles
+CAP_T = 4.0               # bolt cap length outside the knuckle
 KEY_AF, KEY_T = 12.0, 2.5 # hex key under the bolt cap (anti-rotation)
-NUT_STEM_D, NUT_STEM_L = 14.0, 6.0
+KEY_DEPTH = 3.0           # its recess: deeper than the key, so the cap always seats
+NUT_STEM_D = 14.0
 NUT_CLEAR = 0.3
+MAX_PLAY = 2.8            # extra play in the print that the knob can still take up
+KNOB_D, KNOB_L = 19.0, 10.0   # the axis is only AXIS_BEHIND (11) off the case's back: no room for a wider one
+KNOB_OFF = 3.0            # knob to knuckle when the stem touches the tongue: the tightening travel (any more
+                          # and the knob's end, x = 31, gets in the way of the BOOT pin hole at x = 32.7)
+THREAD_X0 = 6.0           # the bolt's thread starts here (x from the hinge's middle), inside the tongue
+TIP_X, NUT_FLOOR_X = 23.0, 27.0   # bolt tip, and the nut's closed end: the tip must never reach it
+COIN_W, COIN_T = 2.2, 2.0 # coin slot in the knob's face
 
 COL_CASE = (0.38, 0.52, 0.80)
 COL_STAND = (0.60, 0.71, 0.90)
@@ -68,8 +79,16 @@ L.clear("stand")
 rbox, cyl, hull, boolean = L.rbox, L.cyl, L.hull, L.boolean
 
 Z_AX = Z_BACK - AXIS_BEHIND
-KX = LEG_W / 2 - CAP_T                    # knuckle ends; the caps finish the hinge
+KX = LEG_W / 2 - CAP_T                    # knuckle ends; the bolt's cap seats on the left one
 KR = HINGE_D / 2
+SLOT_L, SLOT_R = -TONGUE_HALF - GAP_L, TONGUE_HALF + GAP_R    # the tongue's slot in the leg
+NUT_STEM_L = KX + KNOB_OFF - TONGUE_HALF
+KNOB_X = KX + KNOB_OFF + KNOB_L           # the knob's outer face
+for _play in (0.0, MAX_PLAY):             # nothing may bottom out before the tongue is clamped
+    _s = _play + GAP_L                    # how far the nut has moved in from the preview position
+    assert NUT_FLOOR_X - _s - TIP_X >= 1.0, "the bolt would bottom in the nut"
+    assert KNOB_OFF - _s >= 0.1, "the knob would land on the knuckle"
+    assert TONGUE_HALF - _s >= THREAD_X0 + 1.0, "the nut would run onto the bolt's plain shank"
 
 # ------------------------------------------------------------------ kickstand (leg frame)
 N_Z = -(KR - FOOT_R) / LEG_L
@@ -110,20 +129,23 @@ leg = L.loft_rings("Kickstand", [leg_ring(z) for z in zs])
 boolean(leg, L.cyl_x("knuckle", 0, 0, KR, -KX, KX, seg=96), 'UNION')   # exact knuckle + end faces
 z_bed = -LEG_L - FOOT_R + FOOT_FLAT
 boolean(leg, rbox("cut_flat", 0, 0, 4 * KX, 40, 1.0, z_bed - 10, z_bed), 'DIFFERENCE')
-# the tongue's slot, bore, nut-stem counterbore (right), hex key recess (left)
-boolean(leg, L.cyl_x("cut_tongue", 0, 0, KR + 0.6, -TONGUE_HALF - GAP, TONGUE_HALF + GAP, seg=96), 'DIFFERENCE')
+# the tongue's slot, bore, nut-stem hole (right), hex key recess (left)
+boolean(leg, L.cyl_x("cut_tongue", 0, 0, KR + 0.6, SLOT_L, SLOT_R, seg=96), 'DIFFERENCE')
 # ...run on down the leg as a fork, so the case's tongue can swing past the leg's flanks at steep tilts
-boolean(leg, rbox("cut_fork", 0, 0, 2 * (TONGUE_HALF + GAP), 2 * KR + 4, 1.0, -FORK_D, 0.0), 'DIFFERENCE')
+boolean(leg, rbox("cut_fork", (SLOT_L + SLOT_R) / 2, 0, SLOT_R - SLOT_L, 2 * KR + 4, 1.0, -FORK_D, 0.0), 'DIFFERENCE')
 boolean(leg, L.cyl_x("cut_bore", 0, 0, BORE_D / 2, -KX - 1, KX + 1, teardrop=(0, 1)), 'DIFFERENCE')
-# stem counterbore: its 45-degree roof would end past the knuckle's top, so run the
-# point straight out through it (a clean slot rather than a sliver-thin tip)
+# stem hole, right through the right knuckle: a teardrop cut off flat STEM_ROOF below the
+# knuckle's top, so the ring stays closed over a ~5.5 mm bridge
+STEM_ROOF = 1.4
 rs = (NUT_STEM_D + 0.6) / 2
-stem_pts = L.circle_yz(0, 0, rs, KX - NUT_STEM_L, 96) + L.circle_yz(0, 0, rs, KX + 1, 96)
-stem_pts += [(x, s * 0.6, KR + 2) for x in (KX - NUT_STEM_L, KX + 1) for s in (-1, 1)]
+z_flat = KR - STEM_ROOF
+y_flat = rs * math.sqrt(2) - z_flat
+stem_pts = [q for x in (SLOT_R - 1, KX + 1)
+            for q in L.circle_yz(0, 0, rs, x, 96) + [(x, -y_flat, z_flat), (x, y_flat, z_flat)]]
 boolean(leg, hull("cut_stem", stem_pts), 'DIFFERENCE')
 Rk = (KEY_AF + 0.4) / math.sqrt(3)
 key_yz = [(Rk * math.cos(math.radians(90 + 60 * i)), Rk * math.sin(math.radians(90 + 60 * i))) for i in range(6)]
-boolean(leg, hull("cut_key", [(x, y, z) for x in (-KX - 1, -KX + KEY_T + 0.1) for y, z in key_yz]), 'DIFFERENCE')
+boolean(leg, hull("cut_key", [(x, y, z) for x in (-KX - 1, -KX + KEY_DEPTH) for y, z in key_yz]), 'DIFFERENCE')
 L.clean(leg)
 
 
@@ -149,14 +171,16 @@ def round_edges(ob, width, keep, min_angle=30.0, segments=4):
     old = ob.data; ob.data = me; bpy.data.meshes.remove(old)
 
 
-# keep exact: everything inside the knuckles' radius beyond the tongue gap -- bore,
-# nut-stem counterbore, hex key recess and the end faces the caps clamp on
-round_edges(leg, EDGE_R, lambda co: abs(co.x) > TONGUE_HALF + GAP + 0.01 and math.hypot(co.y, co.z) < KR + 0.01)
+# keep exact: everything inside the knuckles' radius beyond the tongue gap -- bore, stem
+# hole, hex key recess and the end faces -- and the holes' rims in the slot (the clamped
+# face needs its full area, and the right ring is too thin to round on both edges)
+r_rim = math.hypot(y_flat, z_flat) + 0.05
+round_edges(leg, EDGE_R, lambda co: math.hypot(co.y, co.z) < (KR + 0.01 if co.x < SLOT_L - 0.01 or co.x > SLOT_R + 0.01 else r_rim))
 # (no L.clean after this: its 0.02 mm weld/dissolve folds the bevel's fine segments flat again)
 
 # ------------------------------------------------------------------ bolt + nut (own frames: axis = Z, z = 0 at the outer cap face)
-z_thread0 = (TONGUE_HALF + GAP) + (KX + CAP_T)   # thread starts in the right knuckle
-z_tip = (KX + CAP_T) * 2 - 1.4                   # stops 1.4 mm short of the nut's closed face
+z_thread0 = THREAD_X0 + (KX + CAP_T)
+z_tip = TIP_X + (KX + CAP_T)
 
 
 def round_cap(name, h, chamfer=0.6):
@@ -172,24 +196,37 @@ def make_bolt(name, z_plain, z_end, cap_h=CAP_T):
     return b
 
 
-def make_nut(name, cap_h, stem_l, knurl=True):
-    nb = hull(name, round_cap(name, cap_h))
-    boolean(nb, cyl(name + "_stem", 0, 0, cap_h - 0.2, cap_h + stem_l, NUT_STEM_D), 'UNION')
-    boolean(nb, L.thread(name + "_cut", BOLT_D, PITCH, 1.4, cap_h + stem_l + 1.0, clearance=NUT_CLEAR), 'DIFFERENCE')
+def nut_thread(nb, name, z_floor, z_mouth):
+    """Cut the thread, closed at z_floor, with a lead-in at the mouth."""
+    boolean(nb, L.thread(name + "_cut", BOLT_D, PITCH, z_floor, z_mouth + 1.0, clearance=NUT_CLEAR), 'DIFFERENCE')
     d0 = BOLT_D + 2 * NUT_CLEAR
-    boolean(nb, cyl(name + "_ch", 0, 0, cap_h + stem_l - 1.0, cap_h + stem_l + 0.5, d0 - 0.5, d0 + 2.0), 'DIFFERENCE')
-    if knurl:   # fine grip on the cap only, phase-offset from the 96-segment rim
-        for i in range(36):
-            ang = 2 * math.pi * i / 36 + math.radians(1.875)
-            boolean(nb, cyl(f"{name}_k{i}", (KR + 0.35) * math.cos(ang), (KR + 0.35) * math.sin(ang), 0.9, cap_h - 0.6, 1.0), 'DIFFERENCE')
+    boolean(nb, cyl(name + "_ch", 0, 0, z_mouth - 1.0, z_mouth + 0.5, d0 - 0.5, d0 + 2.0), 'DIFFERENCE')
     L.clean(nb)
     return nb
 
 
+def make_test_nut(name, cap_h, stem_l):
+    nb = hull(name, round_cap(name, cap_h))
+    boolean(nb, cyl(name + "_stem", 0, 0, cap_h - 0.2, cap_h + stem_l, NUT_STEM_D), 'UNION')
+    return nut_thread(nb, name, 1.4, cap_h + stem_l)
+
+
+def make_knob(name):
+    R, c = KNOB_D / 2, 0.8
+    nb = hull(name, [(q * math.cos(2 * math.pi * i / 96), q * math.sin(2 * math.pi * i / 96), z)
+                     for q, z in ((R - c, 0.0), (R, c), (R, KNOB_L - c), (R - c, KNOB_L)) for i in range(96)])
+    for i in range(8):        # finger flutes, 2 mm deep; they stay outside the stem
+        ang = 2 * math.pi * i / 8 + math.radians(1.875)
+        boolean(nb, cyl(f"{name}_f{i}", (R + 0.8) * math.cos(ang), (R + 0.8) * math.sin(ang), -1.0, KNOB_L + 1.0, 5.6), 'DIFFERENCE')
+    boolean(nb, rbox(name + "_coin", 0, 0, KNOB_D + 4, COIN_W, 0.3, -1.0, COIN_T), 'DIFFERENCE')
+    boolean(nb, cyl(name + "_stem", 0, 0, KNOB_L - 0.5, KNOB_L + NUT_STEM_L, NUT_STEM_D), 'UNION')
+    return nut_thread(nb, name, KNOB_X - NUT_FLOOR_X, KNOB_L + NUT_STEM_L)
+
+
 bolt = make_bolt("HingeBolt", z_thread0, z_tip)
-nut = make_nut("HingeNut", CAP_T, NUT_STEM_L)
+nut = make_knob("HingeNut")
 tb = make_bolt("ThreadTestBolt", None, 14.0, cap_h=3.0)
-tn = make_nut("ThreadTestNut", 3.0, 6.0, knurl=False)
+tn = make_test_nut("ThreadTestNut", 3.0, 6.0)
 
 # ------------------------------------------------------------------ export (print orientation)
 X180 = Matrix.Rotation(math.pi, 4, 'X')
@@ -229,16 +266,16 @@ def bvh(ob, M=None):
     return BVHTree.FromPolygons([M @ v.co for v in me.vertices], [p.vertices[:] for p in me.polygons])
 
 
-# bolt + nut in the leg frame; spin the nut so its thread phase meets the bolt's (preview only)
+# bolt + nut in the leg frame, the stem just touching the tongue; spin the nut so its thread phase meets the bolt's (preview only)
 B_LOCAL = Matrix.Translation((-(KX + CAP_T), 0, 0)) @ Ry(1)      # bolt local z -> +x
 bolt_t = bvh(bolt, B_LOCAL)
 best = None
 for deg in range(0, 360, 6):
-    M = Matrix.Translation((KX + CAP_T + 0.02, 0, 0)) @ Ry(-1) @ Matrix.Rotation(math.radians(deg), 4, 'Z')
+    M = Matrix.Translation((KNOB_X + 0.02, 0, 0)) @ Ry(-1) @ Matrix.Rotation(math.radians(deg), 4, 'Z')
     hits = len(bvh(nut, M).overlap(bolt_t))
     if best is None or hits < best[0]:
         best = (hits, deg)
-N_LOCAL = Matrix.Translation((KX + CAP_T, 0, 0)) @ Ry(-1) @ Matrix.Rotation(math.radians(best[1]), 4, 'Z')
+N_LOCAL = Matrix.Translation((KNOB_X + 0.02, 0, 0)) @ Ry(-1) @ Matrix.Rotation(math.radians(best[1]), 4, 'Z')
 
 
 def place(t_deg):

@@ -6,7 +6,8 @@ Run inside Blender:  p = ".../make_case.py"; exec(open(p).read(), {"__file__": p
 
 How it mounts (the seller's "slot method", JC3248W535EN/3-Structure_Diagram):
 the module drops into a pocket in the front so the glass sits flush, and four
-screws from behind go through standoffs into the module's own corner bosses.
+screws from behind go into the module's own corner bosses. The screws are short
+(SCREW_L), so each head sinks into a cup that ends SCREW_WEB below its boss.
 
 STAND = "tilt"  : the hinge's tilt hub (a tongue with the 10 mm bolt's bore) is part of the
                   case, blended into the back with a fillet. Prints standing on its bottom
@@ -56,17 +57,23 @@ GLASS_TO_BACK = 11.0     # (measured) glass front -> back face of the housing (U
 GLASS_PROUD = 0.0        # how far the glass stands out of the case front (0 = flush)
 
 # --------------------------------------------------------------------- case
-CL = 0.25                # pocket clearance per side
-WALL = 2.0
+CL = 0.75                # pocket clearance per side (0.25 printed super tight on all 4 sides)
+RIB_H = 0.0              # optional centring ribs on the pocket walls, two per side (0 = none; 0.4 leaves 0.35 to the board there)
+RIB_X, RIB_Y = 28.0, 14.0   # where: +-x on the long walls, +-y on the short ones (clear of the screw cups)
+RIB_HALF_W = 0.6         # half-width of the crest; the sides slope at 45 degrees
+RIB_Z = (-0.5, -2.0)     # the lead-in ramp: hidden in the wall at the first depth, full height at the second
+WALL = 2.0               # the outside is 2 * (CL + WALL) bigger than the board: 100.0 x 67.5
 FLOOR = 2.0
 BACK_GAP = 0.6           # housing back -> floor
-CORNER_R = BOARD_R + WALL
+CORNER_R = 6.5           # outer corner
 
 SCREW_CLEAR_D = 3.4      # passes M2, M2.5 or M3: the seller gives no size; the boss hole measures ~2.3-2.5 mm
                          # in 3-Structure_Diagram/主图07.jpg, which points to M3 self-tapping (M2 would be ~1.7)
 SCREW_HEAD_D = 8.0       # head recess (measured on the real screws)
-SCREW_HEAD_H = 1.6
-STANDOFF_D = 6.0
+SCREW_L = 3.0            # under the head to the tip (measured on the real screws)
+SCREW_WEB = 1.0          # plastic between the head and the boss; the screw bites SCREW_L - SCREW_WEB
+CUP_WALL = 1.2           # round the head recess
+CUP_D = SCREW_HEAD_D + 2 * CUP_WALL   # needs CUP_D / 2 free round each boss centre (5.5 measured on the module)
 
 USB_CUT = (8.5, 13.0)    # X x Y opening for the plug's overmold (receptacle is 3.3 x 8.9)
 PWR_CUT = None           # e.g. (4.5, 7.5) to reach the 4P power connector
@@ -110,6 +117,7 @@ W, H = 2 * PX + 2 * WALL, 2 * PY + 2 * WALL
 Z_FRONT = -GLASS_PROUD
 Z_FLOOR_IN = -GLASS_TO_BACK - BACK_GAP
 Z_BACK = Z_FLOOR_IN - FLOOR
+Z_HEAD = -GLASS_TO_BOSS - SCREW_WEB   # where the screw heads seat
 
 L.GROUP = "case"
 L.setup_scene()
@@ -150,12 +158,29 @@ g = LIP_FILLET + 1.0
 lip.append((2 * PX + 2 * g, 2 * PY + 2 * g, BOARD_R + CL + g, Z_FRONT + 1.0))
 boolean(case, L.rrect_loft("cut_pocket", lip, seg=24), 'DIFFERENCE')
 
-# standoffs onto the corner bosses, screws from the back
+# screw cups up to the corner bosses, screws from the back. Each cup runs 1 mm into the two
+# walls of its corner: a round one would leave a 0.15 mm slit beside the side wall
 for i, (x, y) in enumerate(BOSSES):
-    boolean(case, cyl(f"standoff{i}", x, y, Z_FLOOR_IN - 0.3, -GLASS_TO_BOSS, STANDOFF_D), 'UNION')
+    sx, sy = math.copysign(1, x), math.copysign(1, y)
+    x0, x1 = abs(x) - CUP_D / 2, PX + 1.0
+    y0, y1 = abs(y) - CUP_D / 2, PY + 1.0
+    boolean(case, rbox(f"cup{i}", sx * (x0 + x1) / 2, sy * (y0 + y1) / 2, x1 - x0, y1 - y0, CUP_D / 2,
+                       Z_FLOOR_IN - 0.3, -GLASS_TO_BOSS), 'UNION')
 for i, (x, y) in enumerate(BOSSES):
     boolean(case, cyl(f"cut_screw{i}", x, y, Z_BACK - 1, -GLASS_TO_BOSS + 1, SCREW_CLEAR_D), 'DIFFERENCE')
-    boolean(case, cyl(f"cut_head{i}", x, y, Z_BACK - 1, Z_BACK + SCREW_HEAD_H, SCREW_HEAD_D), 'DIFFERENCE')
+    boolean(case, cyl(f"cut_head{i}", x, y, Z_BACK - 1, Z_HEAD, SCREW_HEAD_D), 'DIFFERENCE')
+
+# centring ribs, floor to just below the front lip
+if RIB_H > 0:
+    e = 0.5   # root, inside the wall
+    ribs = [((sx, 0), sy * RIB_Y) for sx in (-1, 1) for sy in (-1, 1)] + [((0, sy), sx * RIB_X) for sx in (-1, 1) for sy in (-1, 1)]
+    for i, ((nx, ny), t) in enumerate(ribs):
+        pts = []
+        for d, hw, z1 in ((e, RIB_HALF_W + RIB_H + e, RIB_Z[0]), (-RIB_H, RIB_HALF_W, RIB_Z[1])):
+            for v in (t - hw, t + hw):
+                for z in (Z_FLOOR_IN - 0.3, z1):
+                    pts.append((nx * (PX + d), v, z) if nx else (v, ny * (PY + d), z))
+        boolean(case, hull(f"rib{i}", pts), 'UNION')
 
 # openings in the floor
 boolean(case, rbox("cut_usb", USB_C[0], USB_C[1], USB_CUT[0], USB_CUT[1], 2.0, Z_BACK - 1, Z_FLOOR_IN + 1), 'DIFFERENCE')
@@ -226,18 +251,24 @@ if STAND == "tilt":
     boolean(case, L.loft_rings("fin", [fin_ring(y) for y in ys]), 'UNION')
     # bolt bore; teardrop roof points +Y, which is up when the case prints on its bottom edge
     boolean(case, L.cyl_x("cut_hub_bore", HUB_Y, Z_AX, BORE_D / 2, -TONGUE_HALF - 1, TONGUE_HALF + 1, teardrop=(1, 0)), 'DIFFERENCE')
+    L.clean(case)   # again: joining the fin can drop a sliver face on a screw recess's rim
 
 # --------------------------------------------------------------- module preview
+SHOW_MODULE = False   # True: draw the screen module in the pocket
 FLANGE_T = 4.5   # preview only
-module = [rbox("ModuleGlass", 0, 0, BW, BH, 4.5, -FLANGE_T, 0.0),
-          rbox("ModuleHousing", 0, 0, HOUSING[0], HOUSING[1], 3.0, -GLASS_TO_BACK, -FLANGE_T + 0.1),
-          rbox("ModuleUSB", USB_C[0], USB_C[1], 3.3, 8.9, 1.6, -GLASS_TO_BACK - 0.01, -GLASS_TO_BACK + 3)]
-for i, (x, y) in enumerate(BOSSES):
-    module.append(cyl(f"ModuleBoss{i}", x, y, -GLASS_TO_BOSS, -FLANGE_T + 0.1, BOSS_D - 0.2))
+module = []
+if SHOW_MODULE:
+    module = [rbox("ModuleGlass", 0, 0, BW, BH, 4.5, -FLANGE_T, 0.0),
+              rbox("ModuleHousing", 0, 0, HOUSING[0], HOUSING[1], 3.0, -GLASS_TO_BACK, -FLANGE_T + 0.1),
+              rbox("ModuleUSB", USB_C[0], USB_C[1], 3.3, 8.9, 1.6, -GLASS_TO_BACK - 0.01, -GLASS_TO_BACK + 3)]
+    for i, (x, y) in enumerate(BOSSES):
+        module.append(cyl(f"ModuleBoss{i}", x, y, -GLASS_TO_BOSS, -FLANGE_T + 0.1, BOSS_D - 0.2))
 L.paint(case, "case_body", (0.85, 0.45, 0.25), 0.6)
 for ob in module:
-    L.paint(ob, "module_black", (0.02, 0.02, 0.025), 0.25)
-L.paint(module[2], "module_usb", (0.7, 0.7, 0.72), 0.3)
+    if ob.name.startswith("ModuleUSB"):
+        L.paint(ob, "module_usb", (0.7, 0.7, 0.72), 0.3)
+    else:
+        L.paint(ob, "module_black", (0.02, 0.02, 0.025), 0.25)
 if STAND == "wedge":
     for ob in [case] + module:
         ob.rotation_euler.x = TH
@@ -252,6 +283,5 @@ for old in ("bezel.stl", "backshell.stl"):
 M_print = Matrix.Rotation(TH, 4, 'X') if STAND == "wedge" else Matrix.Rotation(math.pi / 2, 4, 'X')
 n = L.write_stl(os.path.join(HERE, "case.stl"), case, M_print)
 nm, vol = L.stats(case)
-standoff_len = (-GLASS_TO_BOSS) - Z_FLOOR_IN
 print(f"case {W:.1f} x {H:.1f} x {Z_FRONT - Z_BACK:.1f} mm, stand={STAND}, {n} tris, "
-      f"non-manifold {nm}, {vol:.1f} cm3; screw length ~{FLOOR - SCREW_HEAD_H + standoff_len + 4.0:.0f} mm")
+      f"non-manifold {nm}, {vol:.1f} cm3; screw {SCREW_L:.0f} mm: {SCREW_WEB:.1f} through the case, {SCREW_L - SCREW_WEB:.1f} into the module")
