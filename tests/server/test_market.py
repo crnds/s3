@@ -1,5 +1,6 @@
 """Open-Meteo weather parse and the Air4Thai station median."""
 import unittest
+from unittest import mock
 from datetime import datetime, timedelta
 
 import helpers  # noqa: F401  (puts server/ on sys.path)
@@ -93,6 +94,54 @@ class Air4Thai(unittest.TestCase):
         doc = {"stations": [self.station(9.0), self.station(28.0)]}
         self.assertIsNone(market.parse_air4thai(doc, self.NOW))
 
+
+class AqiFallback(unittest.TestCase):
+    """fetch_aqi() with the network replaced: one answer (or exception) per URL."""
+
+    AQICN_OK = {"status": "ok", "data": {"aqi": 114}}
+    OPENMETEO_OK = {"current": {"us_aqi_pm2_5": 90}}
+    AIR4THAI_OK = {"aqi": 130, "source": "air4thai"}
+
+    def fetch(self, aqicn, air4thai=None, openmeteo=None, token="T"):
+        self.calls = []
+
+        def fake_json(url, *args, **kwargs):
+            name = "aqicn" if "waqi.info" in url else "air4thai" if "air4thai" in url else "openmeteo"
+            self.calls.append(name)
+            answer = {"aqicn": aqicn, "air4thai": air4thai, "openmeteo": openmeteo}[name]
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        with mock.patch.object(market, "fetch_json", fake_json), \
+                mock.patch.object(market, "parse_air4thai", lambda doc: doc), \
+                mock.patch.object(market, "aqicn_token", lambda: token), \
+                mock.patch.object(market, "log_err"):
+            return market.fetch_aqi()
+
+    def test_aqicn_first_and_alone(self):
+        self.assertEqual(self.fetch(self.AQICN_OK), {"aqi": 114, "source": "aqicn"})
+        self.assertEqual(self.calls, ["aqicn"])
+
+    def test_air4thai_when_aqicn_errors_refuses_or_has_no_reading(self):
+        for bad in (OSError("down"), {"status": "error", "data": "Over quota"},
+                    {"status": "ok", "data": {"aqi": "-"}}):
+            with self.subTest(bad=bad):
+                self.assertEqual(self.fetch(bad, self.AIR4THAI_OK), self.AIR4THAI_OK)
+
+    def test_open_meteo_when_both_fail(self):
+        for air4thai in (OSError("down"), None):
+            with self.subTest(air4thai=air4thai):
+                self.assertEqual(self.fetch(OSError("down"), air4thai, self.OPENMETEO_OK),
+                                 {"aqi": 90, "source": "open-meteo"})
+
+    def test_none_when_all_fail(self):
+        self.assertIsNone(self.fetch(OSError("a"), OSError("b"), OSError("c")))
+        self.assertEqual(self.calls, ["aqicn", "air4thai", "openmeteo"])
+
+    def test_no_token_skips_aqicn(self):
+        self.assertEqual(self.fetch(None, self.AIR4THAI_OK, token=None), self.AIR4THAI_OK)
+        self.assertEqual(self.calls, ["air4thai"])
 
 if __name__ == "__main__":
     unittest.main()

@@ -30,7 +30,7 @@ WEATHER_URL = (
 # aqicn.org (World Air Quality Index project) — same Bangkok coords as the
 # weather fetch above, geo-based so it's not tied to one named station.
 AQICN_URL = "https://api.waqi.info/feed/geo:13.7563;100.5018/?token={token}"
-# Keyless source when no AQICN_TOKEN is configured: Air4Thai, the Thai Pollution
+# Keyless backup for aqicn (no AQICN_TOKEN, or it fails): Air4Thai, the Thai Pollution
 # Control Department's station network (~80 stations in Bangkok, hourly).
 # fetch_aqi_air4thai() converts each station's readings to US AQI and takes the
 # median of the stations within AIR4THAI_RADIUS_KM of the weather coords.
@@ -51,7 +51,7 @@ US_AQI_BREAKPOINTS = {
     "O3": ((0, 54, 0, 50), (55, 70, 51, 100), (71, 85, 101, 150),
            (86, 105, 151, 200), (106, 200, 201, 300)),
 }
-# Last resort if Air4Thai is down: Open-Meteo's CAMS model, PM2.5 sub-index
+# Last resort if Air4Thai fails too: Open-Meteo's CAMS model, PM2.5 sub-index
 # only. Its combined us_aqi is ruled by modelled afternoon ozone that runs far
 # high over Bangkok (165 at 17:00 on 2026-11-24, when the stations' readings
 # gave ~86), and that was the number the board showed.
@@ -59,8 +59,7 @@ OPENMETEO_AQI_URL = (
     "https://air-quality-api.open-meteo.com/v1/air-quality"
     "?latitude=13.7563&longitude=100.5018&current=us_aqi_pm2_5&timezone=Asia%2FBangkok"
 )
-AQI_INTERVAL_SEC = 900
-AQI_INTERVAL_BATTERY_SEC = 1800
+AQI_INTERVAL_SEC = 900  # battery save too: one small request
 # 120s is plenty for a 320px ticker tile — this loop's TLS handshakes are the
 # main new radio load since BTC/weather moved off the board, and 2-min freshness
 # reads identically on screen. (The old 10s cadence was ~8640 HTTPS/day of
@@ -154,24 +153,36 @@ def fetch_aqi_openmeteo():
     return {"aqi": round(aqi), "source": "open-meteo"}
 
 
-def fetch_aqi():
-    # aqicn with a token; else Air4Thai stations; else Open-Meteo's model.
+def fetch_aqi_aqicn():
+    """aqicn.org's reading; None without a token. A refusal (bad key, over
+    quota) comes back as HTTP 200 with the reason in "data"."""
     token = aqicn_token()
     if not token:
-        try:
-            aqi = fetch_aqi_air4thai()
-            if aqi:
-                return aqi
-        except Exception as e:
-            log_err(f"aqi: Air4Thai failed: {type(e).__name__}: {e}")
-        return fetch_aqi_openmeteo()
+        return None
     doc = fetch_json(AQICN_URL.format(token=token), 8, headers=USER_AGENT)
     if doc.get("status") != "ok":
+        log_err(f"aqi: aqicn refused: {str(doc.get('data'))[:80]}")
         return None
     aqi = (doc.get("data") or {}).get("aqi")
     if not isinstance(aqi, (int, float)) or aqi < 0:
+        log_err("aqi: aqicn has no reading")
         return None
     return {"aqi": round(aqi), "source": "aqicn"}
+
+
+def fetch_aqi():
+    """The first source that answers: aqicn, Air4Thai's stations, then
+    Open-Meteo's model. Every call starts at the top, so a backup only stands in
+    until the next one. None when all fail (the caller keeps the last value)."""
+    for name, fetch in (("aqicn", fetch_aqi_aqicn), ("Air4Thai", fetch_aqi_air4thai),
+                        ("Open-Meteo", fetch_aqi_openmeteo)):
+        try:
+            aqi = fetch()
+            if aqi:
+                return aqi
+        except Exception as e:
+            log_err(f"aqi: {name} failed: {type(e).__name__}: {e}")
+    return None
 
 
 def fetch_btc():
@@ -330,13 +341,13 @@ def fetch_weather():
 
 def market_intervals():
     if battery_save_active():
-        return BTC_INTERVAL_BATTERY_SEC, WEATHER_INTERVAL_BATTERY_SEC, AQI_INTERVAL_BATTERY_SEC
+        return BTC_INTERVAL_BATTERY_SEC, WEATHER_INTERVAL_BATTERY_SEC, AQI_INTERVAL_SEC
     return BTC_INTERVAL_SEC, WEATHER_INTERVAL_SEC, AQI_INTERVAL_SEC
 
 
 def market_loop():
-    # BTC ~2 min on AC / ~3 min on battery; weather 10 min / 30 min; AQI 15 min /
-    # 30 min (an hourly-updating station gains nothing from polling faster).
+    # BTC ~2 min on AC / ~3 min on battery; weather 10 min / 30 min; AQI 15 min
+    # on both (an hourly-updating station gains nothing from polling faster).
     # Each keeps its last good value on failure so a transient outage doesn't
     # blank tiles.
     last_weather = 0.0
