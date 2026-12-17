@@ -187,7 +187,8 @@ struct UsageState {
   int8_t claudeActive = -1;
   double btcPrice = -1;     // BTC/USDT (from the Mac via /api/usage); -1 = unknown
   double btcChangePct = NAN; // rolling 24h change in %; NAN = unknown
-  int aqi = -1;              // Bangkok AQI, aqicn.org (from the Mac via /api/usage); -1 = unknown
+  int aqi = -1;              // Bangkok AQI (from the Mac via /api/usage); -1 = unknown
+  char aqiSource[12] = "";   // who measured it: "aqicn", "air4thai", "open-meteo"; "" = not told
   float weatherTempC = -999; // Bangkok temp (from the Mac via /api/usage); -999 = unknown
   int weatherCode = -1;      // WMO weather_code (from the Mac); -1 = unknown
   // Weather page fields — same payload as the status card's temp/code, plus

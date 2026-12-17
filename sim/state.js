@@ -56,7 +56,7 @@ const STATE = {
   weekModelPercent: -1, weekModelName: '', weekModelResets: '',
   creditsUsed: -1, creditsLimit: -1, creditsPercent: -1,
   lastFetchOkMs: 0,
-  btcPrice: -1, btcChangePct: null, aqi: -1,
+  btcPrice: -1, btcChangePct: null, aqi: -1, aqiSource: '',
   weatherTempC: -999, weatherCode: -1, weatherHigh: -999, weatherLow: -999,
   weatherCondition: '', weatherHourly: [], weatherDaily: [],
   note: '', noteSize: 1,

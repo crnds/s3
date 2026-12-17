@@ -20,7 +20,7 @@ const MOCK = {
   },
   context: { tokens: 80000, percent: 40 },
   btc: { price: 109432, changePct: 2.31 },
-  aqi: { aqi: 81 },
+  aqi: { aqi: 81, source: 'aqicn' },
   // Exercises every tokenizer rule at once (same sample the CYD simulator used).
   note: {
     text: '# SPRINT 6\n> shipped 2026-08-26\n\n- TODO wire the note pane\n' +

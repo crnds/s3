@@ -3,15 +3,28 @@
 #include "state.h"
 #include "pages_common.h"
 
-// Calendar-card footer: full-width bar in the AQI colour, "AQI" left and the
-// index right-aligned (a category word does not fit 135px). aqi < 0 draws a
+// The bar's label: the source that answered, in the user's chosen spelling
+// (lower case is deliberate). "AQI" when there is no reading or no known source.
+static const char* aqiBarLabel(int aqi, const char* source) {
+  if (aqi < 0) return "AQI";
+  if (strcmp(source, "aqicn") == 0) return "AQICN";
+  if (strcmp(source, "air4thai") == 0) return "air4thai";
+  if (strcmp(source, "open-meteo") == 0) return "open-meteo";
+  return "AQI";
+}
+
+// Calendar-card footer: full-width bar in the AQI colour, the source left and
+// the index right-aligned (a category word does not fit 135px). aqi < 0 draws a
 // neutral placeholder.
-static void drawAqiBar(int x, int y, int w, int aqi) {
+static void drawAqiBar(int x, int y, int w, int aqi, const char* source) {
   uint16_t bg = TOK_COLOR_FILL_TRACK, fg = TOK_COLOR_TEXT_TERTIARY;
   if (aqi >= 0) aqiColors(aqi, bg, fg);
   aaFillRoundRect(x, y, w, CAL_BAR_H, TOK_RADIUS_SM, bg);
   const int ty = y + (CAL_BAR_H - fontLineH(TOK_TYPE_CAPTION)) / 2;
-  drawText(TOK_TYPE_LABEL, x + TOK_SPACE_SM, ty, "AQI", fg);
+  const char* label = aqiBarLabel(aqi, source);
+  // type.label is for capitals only (design.md 5.3); its tracking would also run
+  // "open-meteo" into a 3-digit index.
+  drawText(label[0] >= 'a' ? TOK_TYPE_CAPTION : TOK_TYPE_LABEL, x + TOK_SPACE_SM, ty, label, fg);
   if (aqi < 0) { drawTextR(TOK_TYPE_LABEL, x + w - TOK_SPACE_SM, ty, "--", fg); return; }
   char nb[8];
   snprintf(nb, sizeof(nb), "%d", aqi);
@@ -67,7 +80,7 @@ void drawStatusPage() {
   } else {
     drawText(TOK_TYPE_TITLE, CAL_X, CAL_BASE_Y - fontAscent(TOK_TYPE_TITLE), "--", TOK_COLOR_TEXT_TERTIARY);
   }
-  if (cfgShowAqi) drawAqiBar(CAL_X, CAL_BAR_Y, CAL_BAR_W, STATE.aqi);
+  if (cfgShowAqi) drawAqiBar(CAL_X, CAL_BAR_Y, CAL_BAR_W, STATE.aqi, STATE.aqiSource);
 
   // ── weather strip (compact card, tappable -> Weather sheet) ──
   // H/L 20 | now 44 | 10 x 24 hourly = 304 inner. No disclosure chevron

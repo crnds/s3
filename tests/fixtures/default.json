@@ -21,7 +21,7 @@
     },
     "context": { "tokens": 80000, "percent": 40 },
     "btc": { "price": 109432, "changePct": 2.31 },
-    "aqi": { "aqi": 81 },
+    "aqi": { "aqi": 81, "source": "aqicn" },
     "note": {
       "text": "# SPRINT 6\n> shipped 2026-08-26\n\n- TODO wire the note pane\n* DONE server /api/note\n+ OK boot page picker\n\nbudget $1,200 / 50% used\nrun `arduino-cli compile --fqbn esp32`\nsupercalifragilisticexpialidocious",
       "size": 1

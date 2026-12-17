@@ -319,7 +319,10 @@ static bool applyUsageDoc(const JsonDocument& doc, bool fromNetwork) {
   }
   if (!doc["aqi"].isNull()) {
     int a = doc["aqi"]["aqi"] | -1;
-    if (a >= 0) STATE.aqi = a;
+    if (a >= 0) {
+      STATE.aqi = a;
+      snprintf(STATE.aqiSource, sizeof(STATE.aqiSource), "%s", doc["aqi"]["source"] | "");
+    }
   }
   // The server always sends this object, so an empty "text" is a real
   // "the note was cleared" and must overwrite — unlike the guards above,
@@ -391,11 +394,14 @@ static void saveEnvCache() {
   float tempC = STATE.weatherTempC;
   int code = STATE.weatherCode;
   int aqi = STATE.aqi;
+  char aqiSource[sizeof(STATE.aqiSource)];
+  memcpy(aqiSource, STATE.aqiSource, sizeof(aqiSource));
   unlockState();
   SD_MMC.remove(ENV_CACHE_PATH);  // FILE_WRITE appends here; remove for a clean overwrite
   File f = SD_MMC.open(ENV_CACHE_PATH, FILE_WRITE);
   if (f) {
     f.printf("{\"btc\":%.2f,\"tempC\":%.1f,\"code\":%d,\"aqi\":%d", btc, tempC, code, aqi);
+    if (aqiSource[0]) f.printf(",\"aqiSource\":\"%s\"", aqiSource);
     if (!isnan(btcChg)) f.printf(",\"btcChg\":%.2f", btcChg);  // "nan" would void the whole file
     f.print("}");
     f.close();
@@ -415,6 +421,7 @@ void loadEnvCache() {
   STATE.weatherTempC = doc["tempC"] | STATE.weatherTempC;
   STATE.weatherCode = doc["code"] | STATE.weatherCode;
   STATE.aqi = doc["aqi"] | STATE.aqi;
+  snprintf(STATE.aqiSource, sizeof(STATE.aqiSource), "%s", doc["aqiSource"] | "");
   unlockState();
 }
 

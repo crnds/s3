@@ -38,7 +38,10 @@ function applyUsageDoc(doc, fromNetwork = true) {
     if (typeof doc.btc.changePct === 'number') STATE.btcChangePct = doc.btc.changePct;
   }
   if (doc.weather) applyWeatherDoc(doc.weather);
-  if (doc.aqi && doc.aqi.aqi >= 0) STATE.aqi = doc.aqi.aqi;
+  if (doc.aqi && doc.aqi.aqi >= 0) {
+    STATE.aqi = doc.aqi.aqi;
+    STATE.aqiSource = doc.aqi.source || '';
+  }
   if (doc.note) {
     STATE.note = doc.note.text || '';
     STATE.noteSize = Math.min(3, Math.max(1, doc.note.size || 1));

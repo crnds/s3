@@ -35,15 +35,27 @@ function isThaiHoliday(year, mon, d) {
   return !!t && t.includes(((mon + 1) << 8) | d);
 }
 // Minimal month grid (twin of pages.cpp's drawMonthGrid).
-// Calendar-card footer: full-width bar in the AQI colour, "AQI" left and the
-// index right-aligned (a category word does not fit 135px). aqi < 0 draws a
+// The bar's label: the source that answered, in the user's chosen spelling
+// (lower case is deliberate). "AQI" when there is no reading or no known source.
+function aqiBarLabel(aqi, source) {
+  if (aqi < 0) return 'AQI';
+  if (source === 'aqicn') return 'AQICN';
+  if (source === 'air4thai') return 'air4thai';
+  if (source === 'open-meteo') return 'open-meteo';
+  return 'AQI';
+}
+// Calendar-card footer: full-width bar in the AQI colour, the source left and
+// the index right-aligned (a category word does not fit 135px). aqi < 0 draws a
 // neutral placeholder.
-function drawAqiBar(x, y, w, aqi) {
+function drawAqiBar(x, y, w, aqi, source) {
   let bg = TOK_COLOR_FILL_TRACK, fg = TOK_COLOR_TEXT_TERTIARY;
   if (aqi >= 0) [bg, fg] = aqiColors(aqi);
   gfx.fillSmoothRoundRect(x, y, w, CAL_BAR_H, TOK_RADIUS_SM, bg);
   const ty = y + Math.trunc((CAL_BAR_H - fontLineH(TOK_TYPE_CAPTION)) / 2);
-  drawText(TOK_TYPE_LABEL, x + TOK_SPACE_SM, ty, 'AQI', fg);
+  const label = aqiBarLabel(aqi, source);
+  // type.label is for capitals only (design.md 5.3); its tracking would also run
+  // "open-meteo" into a 3-digit index.
+  drawText(label[0] >= 'a' ? TOK_TYPE_CAPTION : TOK_TYPE_LABEL, x + TOK_SPACE_SM, ty, label, fg);
   if (aqi < 0) { drawTextR(TOK_TYPE_LABEL, x + w - TOK_SPACE_SM, ty, '--', fg); return; }
   drawTextR(TOK_TYPE_LABEL, x + w - TOK_SPACE_SM, ty, String(aqi), fg);
 }
@@ -132,7 +144,7 @@ function drawStatusPage() {
   drawMonthGrid(CAL_GRID_X, CAL_GRID_Y, CAL_COL, CAL_ROW, CAL_ROW_TALL, parseInt(bkk.year, 10),
                 ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].indexOf(bkk.month),
                 parseInt(bkk.day, 10), WDAY_ABBR.indexOf(bkk.weekday));
-  if (STATE.cfgShowAqi) drawAqiBar(CAL_X, CAL_BAR_Y, CAL_BAR_W, STATE.aqi);
+  if (STATE.cfgShowAqi) drawAqiBar(CAL_X, CAL_BAR_Y, CAL_BAR_W, STATE.aqi, STATE.aqiSource);
 
   const ix = TOK_LAYOUT_COL_RIGHT_X + TOK_SPACE_CARD_PAD_COMPACT_H;
   const iy = WEATHER_CARD_Y + TOK_SPACE_CARD_PAD_COMPACT_V;
