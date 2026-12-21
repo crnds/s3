@@ -19,4 +19,10 @@ bool dataStaleAt(bool haveData, uint32_t lastOkMs, uint32_t pollMs, uint32_t now
 uint32_t offlineAfterMsFor(uint32_t pollMs);
 // Tick a server-provided "seconds remaining" down by the wall time since the
 // poll that carried it; -1 stays -1, and it never goes below 0.
+// Auto sleep (Settings > Auto sleep): the screen is awake Mon-Fri 09:30-21:00
+// and asleep otherwise -- every night, and the whole weekend (Fri 21:00 to Mon
+// 09:30). wday is tm_wday (0 = Sunday).
+const int AUTO_WAKE_MIN = 9 * 60 + 30;
+const int AUTO_SLEEP_MIN = 21 * 60;
+bool autoSleepWindow(int wday, int hour, int minute);
 long liveResetsFrom(long baseSec, uint32_t nowMs, uint32_t fetchOkMs);

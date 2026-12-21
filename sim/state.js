@@ -24,6 +24,7 @@ const SOUND_ALERTS_KEY = 's3dashboard_v1_soundalerts';
 const MUTE_SLEEP_KEY = 's3dashboard_v1_mutesleep';
 const MUTE_NIGHT_KEY = 's3dashboard_v1_mutenight';
 const OTA_AUTO_KEY = 's3dashboard_v1_otaauto';
+const AUTO_SLEEP_KEY = 's3dashboard_v1_autosleep';
 const SOUND_VOL_MAX = 7;
 const REDUCE_MOTION_KEY = 's3dashboard_v1_reducemotion';
 const HIGH_CONTRAST_KEY = 's3dashboard_v1_highcontrast';
@@ -78,7 +79,7 @@ const STATE = {
   cfgReduceMotion: false, cfgHighContrast: false, cfgLightMode: false,
   // Speaker (firmware-only: the sim keeps the settings and stays silent).
   cfgTapVol: 2, cfgAlertVol: 4, cfgHourlyChime: true, cfgClaudeDing: true, cfgSoundAlerts: true,
-  cfgMuteSleep: true, cfgMuteNight: true,
+  cfgMuteSleep: true, cfgMuteNight: true, cfgAutoSleep: true,
   cfgOtaAuto: true, firmwareOffer: null,  // Settings > Firmware (ota.cpp); offer = /api/usage firmware.s3
   settingsSection: -1,  // -1 = main list, else the SETTINGS row whose children the list shows
   cfgScreenRotation: 1,

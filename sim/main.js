@@ -1,6 +1,18 @@
 // sim/main.js -- loop(), screen sleep and boot (src/main.cpp).
 
 let lastNightCheckMs = 0;
+// Auto sleep (main.cpp loopAutoSleep twin): edge-triggered 1 s check; never in a fixture.
+let lastAutoSleepCheckMs = 0, lastAutoSleepWanted = -1;
+function loopAutoSleep(now) {
+  if (!STATE.cfgAutoSleep || FIXTURE_NAME) { lastAutoSleepWanted = -1; return; }
+  if (now - lastAutoSleepCheckMs < 1000) return;
+  lastAutoSleepCheckMs = now;
+  const bkk = bangkokParts();
+  const wanted = autoSleepWindow(WDAY_ABBR.indexOf(bkk.weekday), parseInt(bkk.hour, 10), parseInt(bkk.minute, 10)) ? 1 : 0;
+  if (wanted === lastAutoSleepWanted) return;
+  lastAutoSleepWanted = wanted;
+  if (wanted) enterScreenSleep(); else exitScreenSleep();
+}
 // ── SCREEN SLEEP (main.cpp twin) ──────────────────────────────
 let swallowUntilUp = false;
 function enterScreenSleep() {
@@ -25,6 +37,7 @@ let lastRenderMs = 0, lastSheetRenderMs = 0, lastAmbientMs = 0;
 function tick() {
   const start = performance.now(), now = start;
   backlightTick(now);
+  loopAutoSleep(now);
   if (!STATE.screenSleeping) {
     pixelShiftTick(now);
     if (now - lastNightCheckMs >= 1000) {

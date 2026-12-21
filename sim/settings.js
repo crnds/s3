@@ -151,6 +151,8 @@ const SETTINGS = [
     getCurrent: getCurrentBrightness, apply: applyBrightness },
   { label: 'Night mode', subtitle: '', hint: '', kind: ROW_TOGGLE, ...ONOFF,
     getCurrent: getCurrentNightMode, apply: applyNightMode },
+  { label: 'Auto sleep', subtitle: 'Weekdays 09:30-21:00, off at weekends', hint: '', kind: ROW_TOGGLE, ...ONOFF,
+    ...boolSetting('cfgAutoSleep', AUTO_SLEEP_KEY) },
   { label: 'Rotation', subtitle: 'For upside-down mounting', hint: '', kind: ROW_NAV, cols: 2, count: 2,
     values: [1, 3], valueLabels: ['Normal', 'Flipped'], getCurrent: getCurrentRotation, apply: applyRotation },
   { label: 'Theme', subtitle: 'Dark or light appearance', hint: '', kind: ROW_NAV, cols: 2, count: 2,
@@ -441,6 +443,7 @@ function loadSettings() {
   loadInt(MUTE_SLEEP_KEY, v => { STATE.cfgMuteSleep = v !== 0; });
   loadInt(MUTE_NIGHT_KEY, v => { STATE.cfgMuteNight = v !== 0; });
   loadInt(OTA_AUTO_KEY, v => { STATE.cfgOtaAuto = v !== 0; });
+  loadInt(AUTO_SLEEP_KEY, v => { STATE.cfgAutoSleep = v !== 0; });
   loadInt(BATTERY_SAVE_KEY, v => { STATE.cfgBatterySaveMode = Math.max(0, Math.min(2, v)); });
   loadInt(REDUCE_MOTION_KEY, v => { STATE.cfgReduceMotion = v !== 0; });
   loadInt(HIGH_CONTRAST_KEY, v => { STATE.cfgHighContrast = v !== 0; });

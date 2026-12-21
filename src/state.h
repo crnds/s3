@@ -372,7 +372,7 @@ extern bool cfgLightMode;
 // "sound_alerts", "mute_sleep", "mute_night").
 extern int cfgTapVol, cfgAlertVol;
 extern bool cfgHourlyChime, cfgClaudeDing, cfgSoundAlerts;
-extern bool cfgMuteSleep, cfgMuteNight;
+extern bool cfgMuteSleep, cfgMuteNight, cfgAutoSleep;
 
 
 // Generic Settings-page persistence queue: a leaf's apply() (loop(), core 1)

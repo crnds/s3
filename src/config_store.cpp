@@ -136,6 +136,7 @@ void loadRuntimeConfig() {
     {CFGKEY_HOURLY_CHIME, &cfgHourlyChime}, {CFGKEY_CLAUDE_DING, &cfgClaudeDing},
     {CFGKEY_SOUND_ALERTS, &cfgSoundAlerts}, {CFGKEY_MUTE_SLEEP, &cfgMuteSleep},
     {CFGKEY_MUTE_NIGHT, &cfgMuteNight}, {CFGKEY_OTA_AUTO, &cfgOtaAuto},
+    {CFGKEY_AUTO_SLEEP, &cfgAutoSleep},
   };
   for (const auto& sw : switches)
     if (p.isKey(CONFIG_KEY_NAMES[sw.key])) *sw.var = p.getInt(CONFIG_KEY_NAMES[sw.key]) != 0;

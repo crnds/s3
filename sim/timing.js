@@ -9,6 +9,15 @@ function dataStale() {
   return performance.now() - STATE.lastFetchSuccessMs > Math.max(applyEffectivePoll() * 2, STALE_AFTER_MIN_MS);
 }
 
+// Auto sleep schedule (timing.cpp autoSleepWindow): awake Mon-Fri 09:30-21:00,
+// asleep otherwise (nights and the whole weekend). wday 0 = Sunday.
+const AUTO_WAKE_MIN = 9 * 60 + 30, AUTO_SLEEP_MIN = 21 * 60;
+function autoSleepWindow(wday, hour, minute) {
+  if (wday < 1 || wday > 5) return true;
+  const m = hour * 60 + minute;
+  return m < AUTO_WAKE_MIN || m >= AUTO_SLEEP_MIN;
+}
+
 function liveResetsInSec(baseSec) {
   if (baseSec < 0) return -1;
   const rem = baseSec - Math.floor((performance.now() - STATE.lastFetchOkMs) / 1000);

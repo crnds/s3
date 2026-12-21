@@ -1766,6 +1766,12 @@ position. Back is the back glyph or a swipe right; its rows are the same kinds a
 place). Sections do not nest. Today there is one: **Sound** (Tap volume, Alert volume, Play test sound,
 Hourly chime, Claude ding, Alerts, Mute when asleep, Mute at night).
 
+**Auto sleep** (toggle, default on, NVS `auto_sleep`, under Night mode): the screen sleeps and wakes
+by itself on a Bangkok-time schedule, `autoSleepWindow()` in `timing.cpp` (twin `sim/timing.js`):
+awake Mon-Fri 09:30-21:00, asleep otherwise (every night, and Fri 21:00 to Mon 09:30). It acts on
+the edges only (`loopAutoSleep`), so a tap still wakes the board inside the window and the sleep
+button still sleeps it outside; the first check after boot counts as an edge. Off in fixture mode.
+
 ### 13.4 Empty, loading, error and offline states
 
 | State | Form |

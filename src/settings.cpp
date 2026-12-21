@@ -82,7 +82,7 @@ const char* const CONFIG_KEY_NAMES[CFGKEY_COUNT] = {
   "night_mode", "screen_rotation", "show_countdown", "battery_save", "show_aqi",
   "hourly_flash", "show_progress", "last_page", "reduce_motion", "high_contrast",
   "light_mode", "sound_level", "tap_level", "hourly_chime", "claude_ding", "sound_alerts",
-  "mute_sleep", "mute_night", "ota_auto"
+  "mute_sleep", "mute_night", "ota_auto", "auto_sleep"
 };
 
 void queueConfigSave(uint8_t keyId, int32_t value) {
@@ -290,6 +290,7 @@ BOOL_SETTING(SoundAlerts, cfgSoundAlerts, CFGKEY_SOUND_ALERTS)
 BOOL_SETTING(MuteSleep, cfgMuteSleep, CFGKEY_MUTE_SLEEP)
 BOOL_SETTING(MuteNight, cfgMuteNight, CFGKEY_MUTE_NIGHT)
 BOOL_SETTING(OtaAuto, cfgOtaAuto, CFGKEY_OTA_AUTO)
+BOOL_SETTING(AutoSleep, cfgAutoSleep, CFGKEY_AUTO_SLEEP)
 static int getCurrentShowProgress() { return cfgShowProgress ? 1 : 0; }
 static void applyShowProgress(int v) { cfgShowProgress = (v != 0); queueConfigSave(CFGKEY_SHOW_PROGRESS, v); }
 static int getCurrentReduceMotion() { return cfgReduceMotion ? 1 : 0; }
@@ -360,6 +361,8 @@ static const SettingDef SETTINGS[] = {
     BRIGHTNESS_VALUES, BRIGHTNESS_LABELS, getCurrentBrightness, applyBrightness, nullptr },
   { "Night mode", "", "", ROW_TOGGLE, 2, 2,
     ONOFF_VALUES, ONOFF_LABELS, getCurrentNightMode, applyNightMode, nullptr },
+  { "Auto sleep", "Weekdays 09:30-21:00, off at weekends", "", ROW_TOGGLE, 2, 2,
+    ONOFF_VALUES, ONOFF_LABELS, getCurrentAutoSleep, applyAutoSleep, nullptr },
   { "Rotation", "For upside-down mounting", "", ROW_NAV, 2, 2,
     ROTATION_VALUES, ROTATION_LABELS, getCurrentRotation, applyRotation, nullptr },
   { "Theme", "Dark or light appearance", "", ROW_NAV, 2, 2,

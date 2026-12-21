@@ -98,6 +98,7 @@ bool cfgHourlyChime = true;    // default on; flash "hourly_chime"
 bool cfgClaudeDing = true;     // default on; flash "claude_ding"
 bool cfgSoundAlerts = true;    // default on; flash "sound_alerts"
 bool cfgMuteSleep = true;      // default on; flash "mute_sleep"
+bool cfgAutoSleep = true;      // default on; flash "auto_sleep" (Mon-Fri 09:30-21:00 awake)
 bool cfgMuteNight = true;      // default on; flash "mute_night"
 bool nightDimActive = false;
 // Generic Settings-page persistence queue, drained by networkTask (core 0)
@@ -343,6 +344,27 @@ static void loopWhileAsleep(uint32_t now) {
   delay(SLEEP_LOOP_MS);
 }
 
+// Auto sleep: own 1s timer, edge-triggered. It sleeps the screen when the
+// schedule (timing.h autoSleepWindow) turns to "asleep" and wakes it when it
+// turns to "awake"; between edges a tap still wakes (and the sleep button still
+// sleeps) as usual. The first check after boot counts as an edge, so a board
+// powered on inside the window goes to sleep. No clock yet -> no action.
+static void loopAutoSleep(uint32_t now) {
+  static uint32_t lastCheckMs = 0;
+  static int lastWanted = -1;
+  if (!cfgAutoSleep || fixtureMode) { lastWanted = -1; return; }
+  if (now - lastCheckMs < 1000) return;
+  lastCheckMs = now;
+  struct tm ti;
+  if (!haveLocalTime(&ti)) return;
+  int wanted = autoSleepWindow(ti.tm_wday, ti.tm_hour, ti.tm_min) ? 1 : 0;
+  if (wanted == lastWanted) return;
+  lastWanted = wanted;
+  Serial.printf("[autosleep] %s\n", wanted ? "sleep" : "wake");
+  if (wanted) enterScreenSleep();
+  else exitScreenSleep();
+}
+
 // Night mode: own 1s timer, regardless of page/catMode/settings state; only
 // touches brightness on a transition edge, as a 2s fade.
 static void loopNightMode(uint32_t now) {
@@ -486,6 +508,7 @@ void loop() {
   while (Serial.available()) serialCommand((char)Serial.read());
   backlightTick(now);
 
+  loopAutoSleep(now);
   if (screenSleeping) { loopWhileAsleep(now); return; }
 
   // Cats own the screen on the cat pages, AND whenever offline.

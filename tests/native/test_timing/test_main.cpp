@@ -38,6 +38,23 @@ void test_offline_is_always_later_than_stale() {
   }
 }
 
+void test_auto_sleep_window() {
+  // Mon..Fri: awake 09:30 <= t < 21:00
+  for (int d = 1; d <= 5; d++) {
+    TEST_ASSERT_TRUE(autoSleepWindow(d, 0, 0));
+    TEST_ASSERT_TRUE(autoSleepWindow(d, 9, 29));
+    TEST_ASSERT_FALSE(autoSleepWindow(d, 9, 30));
+    TEST_ASSERT_FALSE(autoSleepWindow(d, 20, 59));
+    TEST_ASSERT_TRUE(autoSleepWindow(d, 21, 0));
+    TEST_ASSERT_TRUE(autoSleepWindow(d, 23, 59));
+  }
+  // Weekend (Sun = 0, Sat = 6): asleep all day
+  for (int h = 0; h < 24; h++) {
+    TEST_ASSERT_TRUE(autoSleepWindow(0, h, 30));
+    TEST_ASSERT_TRUE(autoSleepWindow(6, h, 30));
+  }
+}
+
 void test_live_countdown() {
   TEST_ASSERT_EQUAL_INT(-1, liveResetsFrom(-1, 999999, 0));
   TEST_ASSERT_EQUAL_INT(100, liveResetsFrom(100, 5000, 5000));
@@ -53,5 +70,6 @@ int main(int, char**) {
   RUN_TEST(test_offline_grace_is_the_larger_of_three_minutes_and_three_polls);
   RUN_TEST(test_offline_is_always_later_than_stale);
   RUN_TEST(test_live_countdown);
+  RUN_TEST(test_auto_sleep_window);
   return UNITY_END();
 }
