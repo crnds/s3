@@ -157,8 +157,8 @@ const SETTINGS = [
     values: [0, 1], valueLabels: ['Dark', 'Light'], getCurrent: getCurrentTheme, apply: applyTheme },
   { label: 'Boot page', subtitle: 'Page shown after a restart', hint: 'Auto resumes the last page shown',
     // 'Mixed' is Status + cats: its full name (110px) fits only a 3-column cell.
-    kind: ROW_NAV, cols: 4, count: 8, values: [BOOT_PAGE_AUTO, 0, 1, 2, 3, 4, 5, 6],
-    valueLabels: ['Auto', 'Status', 'Usage', 'Cats', 'Movies', 'Mixed', 'Note', 'Overview'],
+    kind: ROW_NAV, cols: 5, count: 9, values: [BOOT_PAGE_AUTO, 0, 1, 2, 3, 4, 5, 6, 7],
+    valueLabels: ['Auto', 'Status', 'Usage', 'Cats', 'Movies', 'Mixed', 'Note', 'Overview', 'Stopwatch'],
     getCurrent: getCurrentBootPage, apply: applyBootPage },
   { label: 'Cat shuffle', subtitle: 'How long each cat plays', hint: 'Off plays each cat to its end; Fixed keeps one',
     kind: ROW_NAV, cols: 5, count: 5, values: [-1, 0, 5, 10, 30], valueLabels: ['Fixed', 'Off', '5s', '10s', '30s'],

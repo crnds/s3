@@ -52,6 +52,7 @@ void render() {
       case 0: drawStatusPage(); break;
       case 1: drawUsagePage(); break;     // limits column + top projects + 7-day trend
       case NOTE_PAGE: drawNotePage(); break;  // left column + note pane
+      case STOPWATCH_PAGE: drawStopwatchPage(); break;
     }
     drawStatusStrip();
   }

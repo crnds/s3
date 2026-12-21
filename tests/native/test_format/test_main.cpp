@@ -102,6 +102,18 @@ void test_countdown_dhm() {
   }
 }
 
+void test_stopwatch() {
+  struct { uint32_t ms; const char* want; } rows[] = {
+    {0, "00:00:00"}, {9, "00:00:00"}, {10, "00:00:01"}, {1990, "00:01:99"}, {2000, "00:02:00"},
+    {61230, "01:01:23"}, {3599999, "59:59:99"}, {5999999, "99:59:99"}, {4000000000u, "99:59:99"},
+  };
+  for (auto& r : rows) {
+    char b[FMT_BUF_MIN];
+    fmtStopwatchBuf(b, sizeof(b), r.ms);
+    TEST_ASSERT_EQUAL_STRING(r.want, b);
+  }
+}
+
 void test_small_buffers_truncate_and_terminate() {
   char b[4];
   fmtBtcBuf(b, sizeof(b), 1234567);
@@ -119,6 +131,7 @@ int main(int, char**) {
   RUN_TEST(test_change_pct_whole_percent_always_signed);
   RUN_TEST(test_countdown);
   RUN_TEST(test_countdown_dhm);
+  RUN_TEST(test_stopwatch);
   RUN_TEST(test_small_buffers_truncate_and_terminate);
   return UNITY_END();
 }

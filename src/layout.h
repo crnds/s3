@@ -62,6 +62,14 @@ const int SHUFFLE_HIT = 48;
 // Sleep button (corner slot a) -- checked before every other target.
 const int SLEEP_HIT_X0 = TOK_CORNER_HIT_X0, SLEEP_HIT_X1 = SCREEN_W;
 
+// Stopwatch page (design.md 11.24): the readout card over three 56px buttons,
+// 149 + 8 + 150 + 8 + 149 = 464 wide, ending at y 275 -- clear of the strip
+// targets (y >= 280).
+const int SW_CARD_X = TOK_LAYOUT_CONTENT_X0, SW_CARD_Y = TOK_LAYOUT_CONTENT_Y0;   // 8, 8
+const int SW_CARD_W = TOK_LAYOUT_CONTENT_W, SW_CARD_H = 204;                       // 464 x 204 -> y 211
+const int SW_BTN_Y = 220, SW_BTN_H = 56;
+const int SW_BTN_X0 = 8, SW_BTN_W0 = 149, SW_BTN_X1 = 165, SW_BTN_W1 = 150, SW_BTN_X2 = 323, SW_BTN_W2 = 149;
+
 // Mixed page's cat pane = the right column (design.md 7.4): the GIF player
 // cover-fits the cat into it. Defined here so pages.cpp's placeholder and
 // gif_player.cpp agree. The Overview page's pane is its cat cell (OV_CAT_*).

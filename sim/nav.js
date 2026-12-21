@@ -259,9 +259,14 @@ function hitTest(x, y) {
   }
   if (!offline && STATE.currentPage === 0 && inRect(x, y, WEATHER_HIT_X0, WEATHER_HIT_Y0, WEATHER_HIT_X1, WEATHER_HIT_Y1)) return ['weather', -1];
   if (!offline && STATE.currentPage === OVERVIEW_PAGE && inRect(x, y, OV_WX_HIT_X0, OV_WX_HIT_Y0, OV_WX_HIT_X1, OV_WX_HIT_Y1)) return ['weather', -1];
+  // Stopwatch buttons: a disabled one is a dead tap (no page turn, no press).
+  if (!offline && STATE.currentPage === STOPWATCH_PAGE) {
+    const b = stopwatchHit(x, y);
+    if (b >= 0) return [stopwatchButtonEnabled(b) ? 'stopwatch' : null, b];
+  }
   return ['half', -1];
 }
-const PRESSABLE = new Set(['sleep', 'close', 'row', 'cell', 'weather', 'health', 'gear', 'shuffle']);
+const PRESSABLE = new Set(['sleep', 'close', 'row', 'cell', 'weather', 'health', 'gear', 'shuffle', 'stopwatch']);
 
 function onDown(x, y, now) {
   const G = NAV.G = { active: true, x0: x, y0: y, x, y, target: null, index: -1, drag: null, grab: 0, gx: 0, gy: 0, grabbedSheet: false };
@@ -426,6 +431,7 @@ function commitTap(now) {
         : '[sim] shuffle: the device opens a new random cat here.');
       redrawScreen();
       break;
+    case 'stopwatch': stopwatchPress(index, simNowMs()); redrawScreen(); break;
     case 'half':
       if (NAV.tKind === 'page') { NAV.tHeld = false; springTo(NAV.spring, SCREEN_W, TOK_MOTION_SPRING_STANDARD); }
       else { const f = NAV.G.x0 >= SWIPE_SPLIT_X; navGoToPage(neighbour(f), f); }

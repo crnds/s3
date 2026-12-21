@@ -86,6 +86,7 @@ function render() {
       case 0: drawStatusPage(); break;
       case 1: drawUsagePage(); break;
       case NOTE_PAGE: drawNotePage(); break;
+      case STOPWATCH_PAGE: drawStopwatchPage(); break;
     }
     drawStatusStrip();
   }

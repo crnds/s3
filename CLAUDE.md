@@ -13,7 +13,7 @@ here on 2026-11-09. "The CYD" in comments below means that lineage.
 
 ```
 Mac laptop                                   S3 board (on WiFi)
-server/usage_server.py  ──/api/usage──▶      src/*.cpp (polls every 20s, 7 pages)
+server/usage_server.py  ──/api/usage──▶      src/*.cpp (polls every 20s, 8 pages)
   :8787, launchd com.corner.s3usage           simulator-s3.html + sim/*.js = browser twin
 server/control_server.py (:8788, localhost; com.corner.s3control)
   ▲ POST /api/note (localhost): note.html (served by :8787), tools/note.py (CLI)

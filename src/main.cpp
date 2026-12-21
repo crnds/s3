@@ -436,6 +436,7 @@ static void loopDraw(uint32_t now, bool offline, bool catMode, bool ambientDue,
     // hand (motion.ambient.maxHz); the sweep, pulse and hairline top up
     // between renders, on the ambient tick.
     static uint32_t lastRenderMs = 0;
+    if (!navTransitionActive() && stopwatchTick(now)) needPresent = true;
     if (now - lastRenderMs >= 1000) {
       lastRenderMs = now;
       render();

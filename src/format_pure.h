@@ -14,3 +14,4 @@ void fmtBtcBuf(char* out, size_t n, double p);          // "82,893"; "--" when p
 void fmtChangePctBuf(char* out, size_t n, double pct);  // "+5%" / "-3%" (whole percent)
 void fmtCountdownBuf(char* out, size_t n, long sec);    // "4h 03m" / "42m"; "" when sec < 0
 void fmtCountdownDHMBuf(char* out, size_t n, long sec); // "6d 16h" / "4h 03m"; "" when sec < 0
+void fmtStopwatchBuf(char* out, size_t n, uint32_t ms); // "MM:SS:CC" (CC = hundredths), capped at "99:59:99"

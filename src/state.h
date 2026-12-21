@@ -99,12 +99,12 @@ extern volatile uint32_t POLL_INTERVAL_MS;
 // ── SHARED CONSTANTS ───────────────────────────────────────
 // Internal linkage per TU (C++ global `const` default) — safe to define
 // identically in every file that includes this header; no ODR issue.
-const int PAGE_COUNT = 7;
+const int PAGE_COUNT = 8;
 // cfgBootPage sentinel: resume whichever page was on screen before the last
 // restart (cfgLastPage), rather than a fixed page. See the Boot Page setting.
 const int BOOT_PAGE_AUTO = -1;
 // Pages (0-indexed): 0 Status, 1 Usage (limits + projects + trend), 2 Cats,
-// 3 Movies, 4 Status + cats, 5 Note, 6 Overview.
+// 3 Movies, 4 Status + cats, 5 Note, 6 Overview, 7 Stopwatch.
 const int GIF_PAGE = 2;    // 3rd page: random cat GIFs, embedded in the firmware (cats_embed.h)
 const int MOVIE_PAGE = 3;  // 4th page: random movies from /movies/ on SD (see movie_player.cpp)
 const int MIXED_PAGE = 4;  // 5th page: status + cats split
@@ -118,6 +118,9 @@ const int NOTE_PAGE = 5;
 // of which plays the cat -- so, like MIXED_PAGE, a media page with a static
 // half that gif_player.cpp plays around (catPanePage()).
 const int OVERVIEW_PAGE = 6;
+// 8th page: a stopwatch (page_stopwatch.cpp). An ordinary render() page; while it
+// runs, loop() repaints just the readout at ~30 Hz (stopwatchTick).
+const int STOPWATCH_PAGE = 7;
 // Note buffer. The server caps its copy at 480 chars (NOTE_MAX_CHARS); 512
 // leaves room for the NUL. The S3 pane (37 cols x 14 rows at size 1) could
 // show slightly more than that, but the server cap, not the pane, is the

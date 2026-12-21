@@ -8,10 +8,10 @@
 // cross-fade). design.md sections 9 and 12.
 enum PressId {
   PRESS_NONE = 0, PRESS_SLEEP, PRESS_CLOSE, PRESS_WEATHER, PRESS_HEALTH, PRESS_GEAR,
-  PRESS_SHUFFLE, PRESS_ROW, PRESS_CELL
+  PRESS_SHUFFLE, PRESS_ROW, PRESS_CELL, PRESS_STOPWATCH
 };
 extern PressId pressedId;
-extern int pressedIndex;          // row / cell index for PRESS_ROW / PRESS_CELL
+extern int pressedIndex;          // row / cell / stopwatch button index
 void navTouch(bool down, int32_t x, int32_t y, uint32_t now);
 // Steps the running spring / momentum and presents. Returns true if it
 // presented this pass (loop() then skips its own present).

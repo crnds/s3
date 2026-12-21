@@ -55,6 +55,12 @@ bool dataStale();
 void drawStatusPage();
 void drawUsagePage();
 void drawNotePage();
+// Stopwatch page (page_stopwatch.cpp): the state lives there, nav.cpp drives it.
+void drawStopwatchPage();
+bool stopwatchTick(uint32_t now);   // fast readout repaint while running; true = present
+int stopwatchHit(int x, int y);     // button index 0 Start/Stop, 1 Resume, 2 Reset; -1 none
+bool stopwatchButtonEnabled(int i);
+void stopwatchPress(int i, uint32_t now);
 void drawNoteText(int tx, int ty, int widthPx, int tyMax, FontId font);
 void drawOverviewCells();
 void drawDevicePage();

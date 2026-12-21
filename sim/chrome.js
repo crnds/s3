@@ -50,7 +50,7 @@ function describeScreen() {
   if (STATE.weatherPageOpen) return 'WEATHER (tap to close)';
   if (STATE.devicePageOpen) return 'DEVICE STATS (tap to close)';
   if (!STATE.haveData) return 'OFFLINE (cat GIFs)';
-  const names = ['status', 'usage', 'cats', 'movies', 'status + cats', 'note', 'overview'];
+  const names = ['status', 'usage', 'cats', 'movies', 'status + cats', 'note', 'overview', 'stopwatch'];
   let s = `page ${STATE.currentPage + 1}/${PAGE_COUNT} (${names[STATE.currentPage]})`;
   if (STATE.shiftX || STATE.shiftY) s += ` · shift (${STATE.shiftX},${STATE.shiftY})`;
   if (motionTimeScale > 1) s += ` · slow motion x${motionTimeScale}`;

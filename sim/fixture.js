@@ -10,7 +10,7 @@ const FIXTURE_NAME = new URLSearchParams(location.search).get('fixture');
 let simClockMs = null;  // a fixture's frozen wall clock (epoch ms), else live
 const FIXTURE_PERF_MS = 600000;  // a fixture's frozen performance.now()
 function simNowMs() { return simClockMs ?? Date.now(); }
-const FIXTURE_SCREENS = ['page0', 'page1', 'page2', 'page3', 'page4', 'page5', 'page6', 'weather', 'device', 'settings'];
+const FIXTURE_SCREENS = ['page0', 'page1', 'page2', 'page3', 'page4', 'page5', 'page6', 'page7', 'weather', 'device', 'settings'];
 async function startFixture(name) {
   const res = await fetch('tests/fixtures/' + encodeURIComponent(name) + '.json');
   if (!res.ok) throw new Error('fixture ' + name + ': HTTP ' + res.status);

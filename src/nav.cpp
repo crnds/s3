@@ -549,7 +549,7 @@ static bool listStep(float dt) {
 // ── GESTURES ───────────────────────────────────────────────
 enum Target {
   TG_NONE, TG_SLEEP, TG_CLOSE, TG_SHEET_ANY, TG_ROW, TG_CELL,
-  TG_WEATHER, TG_HEALTH, TG_GEAR, TG_SHUFFLE, TG_HALF
+  TG_WEATHER, TG_HEALTH, TG_GEAR, TG_SHUFFLE, TG_STOPWATCH, TG_HALF
 };
 enum Drag { DR_NONE, DR_PAGE, DR_SHEET, DR_LIST, DR_BACK, DR_DEAD };
 
@@ -612,6 +612,14 @@ static Target hitTest(int32_t x, int32_t y, int& idx) {
       inRect(x, y, WEATHER_HIT_X0, WEATHER_HIT_Y0, WEATHER_HIT_X1, WEATHER_HIT_Y1)) return TG_WEATHER;
   if (!offline && currentPage == OVERVIEW_PAGE &&
       inRect(x, y, OV_WX_HIT_X0, OV_WX_HIT_Y0, OV_WX_HIT_X1, OV_WX_HIT_Y1)) return TG_WEATHER;
+  // Stopwatch buttons: a disabled one is a dead tap (no page turn, no press).
+  if (!offline && currentPage == STOPWATCH_PAGE) {
+    int b = stopwatchHit(x, y);
+    if (b >= 0) {
+      idx = b;
+      return stopwatchButtonEnabled(b) ? TG_STOPWATCH : TG_NONE;
+    }
+  }
   return TG_HALF;
 }
 
@@ -625,6 +633,7 @@ static PressId pressFor(Target t) {
     case TG_HEALTH: return PRESS_HEALTH;
     case TG_GEAR: return PRESS_GEAR;
     case TG_SHUFFLE: return PRESS_SHUFFLE;
+    case TG_STOPWATCH: return PRESS_STOPWATCH;
     default: return PRESS_NONE;
   }
 }
@@ -893,6 +902,10 @@ static void commitTap(uint32_t now) {
     case TG_GEAR: redrawScreen(); navOpenSheet(2); break;
     case TG_SHUFFLE:
       gifPlayerResetForPageChange();  // the next tick opens (and draws) a new cat
+      break;
+    case TG_STOPWATCH:
+      stopwatchPress(idx, now);
+      redrawScreen();
       break;
     case TG_HALF:
       if (tKind == T_PAGE) {

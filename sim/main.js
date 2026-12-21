@@ -54,6 +54,7 @@ function tick() {
       displaySetInvert(invertNow);
     }
     let needPresent = STATE.shiftDirty;
+    if (!navSheetOpen() && !navTransitionActive() && stopwatchTick(now)) needPresent = true;
     if (navSheetOpen()) {
       if (STATE.devicePageOpen && !navTransitionActive() && now - lastSheetRenderMs >= 1000) {
         lastSheetRenderMs = now;

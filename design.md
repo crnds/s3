@@ -1426,6 +1426,17 @@ excluded on purpose are listed in §11.23.
   `note.html`'s preview. The CYD copies keep their own palette, since only the
   *rules* are shared across boards.
 
+### 11.24 Stopwatch (product-specific)
+
+Page 8 (`STOPWATCH_PAGE`). One card (x 8..471, y 8..211) holds the `STOPWATCH` label, the readout in
+`type.display` (`MM:SS:CC`, CC = hundredths, capped at 99:59:99) and a caption (Ready / Running /
+Paused). Under it, three `button.lg` (56 px) buttons at y 220..275, clear of the strip targets:
+**Start/Stop**, **Resume**, **Reset** (149 + 8 + 150 + 8 + 149 wide). The next action is the primary
+(accent) button; Resume is live only while paused, Start/Stop is dead while paused, Reset needs time
+on the clock. A disabled button is a dead tap (no press state, no page turn). While running, `loop()`
+repaints just the readout band at ~30 Hz (`stopwatchTick`); the rest of the page stays at 1 Hz.
+Twin: `sim/page_stopwatch.js`. Offline, the cats own every page, so the stopwatch is hidden.
+
 ### 11.20 Media pane (cats)
 
 - **Purpose:** full-bleed or pane-filling animated content. It is also the offline screen.

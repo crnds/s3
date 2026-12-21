@@ -110,3 +110,13 @@ void fmtCountdownDHMBuf(char* out, size_t n, long sec) {
     snprintf(out, n, "%ldh %02ldm", totalMin / 60, totalMin % 60);
   }
 }
+
+// Stopwatch readout: minutes:seconds:hundredths, truncated (a stopwatch never
+// shows time that hasn't happened yet), capped at 99:59:99. Twin of
+// sim/format.js's fmtStopwatch.
+void fmtStopwatchBuf(char* out, size_t n, uint32_t ms) {
+  const uint32_t cap = (99u * 60u + 59u) * 1000u + 990u;
+  if (ms > cap) ms = cap;
+  snprintf(out, n, "%02lu:%02lu:%02lu", (unsigned long)(ms / 60000u), (unsigned long)(ms / 1000u % 60u),
+           (unsigned long)(ms / 10u % 100u));
+}
