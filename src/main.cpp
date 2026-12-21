@@ -60,6 +60,7 @@ bool shiftDirty = false;
 // minus time spent idle waiting on the panel's TE edge -- smoothed with an EMA.
 float cpuPercentAvg = 0;
 static bool touchWasDown = false;
+static int32_t lastTouchX = -1, lastTouchY = -1;  // last awake touch point (sleep-ghost filter)
 bool wifiOk = false;
 volatile bool connected = false;  // did the most recent fetch reach the server?
 volatile bool fixtureMode = false;  // serial 'F' loaded canned data: polling is frozen until 'f'
@@ -328,7 +329,11 @@ static const uint32_t LOOP_PERIOD_MS = 33;
 static void loopWhileAsleep(uint32_t now) {
   int32_t sx = 0, sy = 0;
   bool down = touchRead(sx, sy);
-  if (down && !touchWasDown && now - sleepStartMs > TOK_TOUCH_WAKE_GUARD_MS) {
+  // After panel sleep the AXS15231B replays the last touch point once, at a
+  // varying delay (seen at +7ms and +800ms). Its x,y equal the sleep tap's
+  // exactly; a real finger never repeats the same pixel, so reject that point.
+  bool ghost = down && sx == lastTouchX && sy == lastTouchY && now - sleepStartMs < 3000;
+  if (down && !touchWasDown && !ghost && now - sleepStartMs > TOK_TOUCH_WAKE_GUARD_MS) {
     Serial.printf("[touch] wake x=%ld y=%ld\n", (long)sx, (long)sy);
     lastTouchMs = now;
     swallowUntilUp = true;
@@ -448,6 +453,7 @@ static void loopDraw(uint32_t now, bool offline, bool catMode, bool ambientDue,
 static void loopTouch(uint32_t now) {
   int32_t tx = 0, ty = 0;
   bool touchDown = touchRead(tx, ty);
+  if (touchDown) { lastTouchX = tx; lastTouchY = ty; }
   if (swallowUntilUp) {
     if (!touchDown) swallowUntilUp = false;
   } else {
