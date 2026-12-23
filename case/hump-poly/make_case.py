@@ -5,10 +5,11 @@ sides are feet, leaning in by 90 - SCREEN_DEG and starting just behind the front
 case can't fall on its face:
   - the bottom, for standing in landscape;
   - the top, for landscape upside down (turn the picture with Settings > Rotation);
-  - the +X end (left, seen from behind), for standing in portrait with the USB socket at the top.
+  - the -X end (right, seen from behind), for standing in portrait with the USB socket at the bottom.
 The rest is the convex hull of the body, the rear face (REAR) and a few points between them (PEAKS),
-so every side is a flat facet. Move a point and the facets follow. One facet (SHARD) is left out
-altogether: it lies over the USB socket, and that hole is the way in for the plug.
+so every side is a flat facet. Move a point and the facets follow. The USB socket faces straight back,
+just above the portrait foot, so a slot (SLOT) runs through that foot and out of the rear face: the way
+in for the plug, and for the cable out along the desk.
 
 Build it with
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python make_case.py
@@ -21,7 +22,7 @@ Print: flat on the hump's rear face, screen opening up, exactly as case.stl load
 out more than about 45 degrees; the screw seats have a stepped roof so their holes are never printed in mid-air.
 
 How it mounts (the seller's "slot method", JC3248W535EN/3-Structure_Diagram): the module
-drops into the pocket so the glass sits flush, and the four short screws from behind go
+drops into the pocket until the glass sits RIM_H below the rim, and the four short screws from behind go
 into the module's own corner bosses. The screws sit deep: use a thin magnetic screwdriver. A
 speaker must be plugged in before the module goes in.
 
@@ -52,18 +53,22 @@ LAYER = 0.2              # print layer height
 SCREEN_DEG = 75.0        # screen to desk, both ways up
 HUMP_D = 34.0            # depth behind the body, whole layers. This is how far back the feet reach: more = steadier
 # the rear face's corners (x, y), anticlockwise from the front; None = on the bottom or
-# the +X foot, TOP = on the top one
+# the -X foot, TOP = on the top one. The -X foot is wide at the back, so that it reaches it on both sides of the slot
 TOP = math.inf
-REAR = ((-20.9, None), (25.5, None), (None, -9.8), (None, 2.0), (28.5, 14.0), (14.0, TOP), (-5.0, TOP))
+REAR = ((-33.0, None), (20.9, None), (34.0, -14.0), (23.0, 15.1), (5.0, TOP), (-33.0, TOP), (None, 19.5), (None, -19.5))
 # the corners between the rear face and the body: (x, y, depth behind the body)
-PEAKS = ((35.5, 21.5, 20.0), (27.0, 25.9, 17.5), (-19.5, 21.5, 26.0), (-28.5, 26.4, 13.0))
-# the facet that is left out for the USB plug: two corners on the rear face, then two further up, the
-# first with its depth; the last one's depth follows, so that the four lie in one plane
-SHARD = ((-32.5, -14.0), (-21.5, 15.1), (-49.3, 21.7, 5.6), (-44.0, -6.2))
-CL = 0.75                # pocket clearance per side (from standard-tilt: 0.25 printed too tight)
+PEAKS = ((19.5, 21.5, 26.0), (28.5, 26.4, 13.0))
+# the big facet at the +X end: two of the rear face's corners, then two further up, the first with its
+# depth; the last one's depth follows, so that the four lie in one plane
+SHARD = ((34.0, -14.0), (23.0, 15.1), (49.3, 21.7, 5.6), (44.0, -6.2))
+# the slot for the USB plug, seen from the front: y0, y1, how far in from the foot it reaches on the rear
+# face (room for a finger behind the plug), and how far behind the glass it starts, with a 45 degree roof
+SLOT = (-5.4, 15.2, -19.0, 25.0)
+CL = 1.25                # pocket clearance per side (0.75 printed too close to the board)
 WALL = 2.0               # the hump
-RIM = 2.5                # the frame: edge of the glass -> outer edge of the case, on all four sides
-FOOT_AT = 2.8            # how far behind the front the feet start. Nearer = steadier, but they cut in closer to the module
+RIM = 3.0                # the frame: edge of the glass -> outer edge of the case, on all four sides (1.75 of it is wall)
+RIM_H = 0.9              # the rim stands this far above the glass, to protect its edge (whole layers)
+FOOT_AT = 2.8            # how far behind the glass the feet start. Nearer = steadier, but they cut in closer to the module
 FOOT_WALL = 1.25         # between the module's pocket and the feet
 BACK_GAP = 0.7           # housing back -> the guide tubes and the top of the hump
 CORNER_CUT = 3.0         # the outer corners are cut off flat, this far along each side
@@ -75,8 +80,12 @@ SCREW_CLEAR_D = 3.4
 SCREW_HEAD_D = 8.0       # head recess (measured on the real screws)
 SCREW_L = 3.0            # under the head to the tip (measured)
 SCREW_WEB = 1.0          # plastic between the head and the boss; the screw bites SCREW_L - SCREW_WEB
-CUP_D = SCREW_HEAD_D + 2 * 1.2
-NOTCH_AT = -2.9          # how far behind the body the screw holes open out through the feet
+CUP_D = SCREW_HEAD_D + 2 * 1.2       # the screw columns, up to just behind the module
+BASE_D = 9.1             # their tops, beside the module's housing: the seller's own tab size (Slot method 1 .dxf, r 4.55)
+BASE_LEAD = 0.8          # chamfer on the top edge: guides the housing down past the base. Keep
+                         # BASE_D / 2 + CL - BASE_LEAD < 5.5, the housing's scoop radius
+BASE_TIE = 2.0           # how far inward of the boss centre its tie to the walls starts
+NOTCH_AT = -1.8          # how far behind the body the screw holes open out through the feet
 
 PIN_D = 3.0              # guide tubes to BOOT / RST / battery switch, for a paper clip
 TUBE_D = PIN_D + 4.0
@@ -84,7 +93,7 @@ TUBE_D = PIN_D + 4.0
 # ------------------------------------------------------------------- derived
 PX, PY = BW / 2 + CL, BH / 2 + CL
 W, H = BW + 2 * RIM, BH + 2 * RIM
-Z_FRONT = 0.0
+Z_FRONT = RIM_H
 Z_IN = -GLASS_TO_BACK - BACK_GAP      # just behind the module
 Z_BACK = Z_IN - WALL                  # where the body ends and the hump starts
 T = math.tan(math.radians(90.0 - SCREEN_DEG))
@@ -100,16 +109,16 @@ boolean, rbox, cyl = L.boolean, L.rbox, L.cyl
 # ----------------------------------------------------------------- the shell
 def body(z, d=0.0):
     """Corners of the body at depth z, d mm inside its sides. From FOOT_AT back, the bottom, the top
-    and the +X end lie in the foot planes."""
+    and the -X end lie in the foot planes."""
     s, c = min(z + FOOT_AT, 0.0), CORNER_CUT - d * (2 - math.sqrt(2))
-    x0, x1, y0, y1 = -W / 2 + d, W / 2 + s * T - d, -H / 2 - s * T + d, H / 2 + s * T - d
+    x0, x1, y0, y1 = -W / 2 - s * T + d, W / 2 - d, -H / 2 - s * T + d, H / 2 + s * T - d
     return [(x0 + c, y0, z), (x1 - c, y0, z), (x1, y0 + c, z), (x1, y1 - c, z),
             (x1 - c, y1, z), (x0 + c, y1, z), (x0, y1 - c, z), (x0, y0 + c, z)]
 
 def rear(z, d=0.0):
     """Corners of the rear face, d mm in from the feet, or its feet's corners further up at z."""
-    x1, y0 = W / 2 + (z + FOOT_AT) * T - d, -H / 2 - (z + FOOT_AT) * T + d
-    return [(x1 if x is None else x, y0 if y is None else -y0 if y == TOP else y, z) for x, y in REAR
+    x0, y0 = -W / 2 - (z + FOOT_AT) * T + d, -H / 2 - (z + FOOT_AT) * T + d
+    return [(x0 if x is None else x, y0 if y is None else -y0 if y == TOP else y, z) for x, y in REAR
             if z == Z_REAR or None in (x, y) or y == TOP]
 
 s1, s2, s3 = (Vector((*p[:2], Z_BACK - (p[2] if len(p) > 2 else HUMP_D))) for p in SHARD[:3])
@@ -150,13 +159,22 @@ boolean(inside, L.rrect_loft("pocket", [(2 * PX, 2 * PY, R_IN, Z_IN), (2 * PX, 2
 boolean(inside, L.hull("footwall", body(Z_REAR - 5.0, FOOT_WALL) + body(-FOOT_AT, FOOT_WALL) + body(Z_FRONT + 2.0, FOOT_WALL)), 'INTERSECT')
 
 # what stays standing in the hollow: screw columns up to the corner bosses, each run into the two
-# walls of its corner, and the guide tubes. Both reach down to the rear face
+# walls of its corner, and the guide tubes. Both reach down to the rear face.
+# The housing's corners are scooped out round each boss (r ~5.5), and a column that catches the
+# scoop's edge holds the whole board up by 3.5 mm (the first no-tilt print). So beside the housing
+# each one is round and slimmer, with a chamfer that guides the board down from any offset the
+# pocket allows, and its tie to the walls starts only BASE_TIE inward of the boss centre
 for x, y in BOSSES:
     sx, sy = math.copysign(1, x), math.copysign(1, y)
     x0, x1 = abs(x) - CUP_D / 2, PX + 8.0
     y0, y1 = abs(y) - CUP_D / 2, PY + 8.0
     boolean(inside, rbox("column", sx * (x0 + x1) / 2, sy * (y0 + y1) / 2, x1 - x0, y1 - y0, CUP_D / 2,
-                         Z_REAR, -GLASS_TO_BOSS), 'DIFFERENCE')
+                         Z_REAR, Z_IN - LAYER), 'DIFFERENCE')      # a layer below the pocket's floor: level with it leaves slivers
+    z0, z1, k = Z_IN - LAYER - 0.3, -GLASS_TO_BOSS, BASE_LEAD
+    boolean(inside, L.hull("base", [p for d, z in ((BASE_D, z0), (BASE_D, z1 - k), (BASE_D - 2 * k, z1))
+                                    for p in L.rrect_pts(x, y, d, d, d / 2, z, 18)]), 'DIFFERENCE')   # 18: with 16, a corner meets the hump's edge and leaves a sliver
+    tie = [(x1, y1), (abs(x) - BASE_TIE, y1), (abs(x) - BASE_TIE, abs(y)), (abs(x), abs(y) - BASE_TIE), (x1, abs(y) - BASE_TIE)]
+    boolean(inside, L.hull("base_tie", [(sx * u, sy * v, z) for u, v in tie for z in (z0, z1)]), 'DIFFERENCE')
 TUBES = ((BTN_BOOT, BTN_RST), (BTN_BATT,))
 for btns in TUBES:
     pts = []
@@ -181,7 +199,7 @@ for x, y in BOSSES:
     # further back the hole runs out through the sides. Where a side is steep, open it up there,
     # spreading at 45 degrees, or it would leave walls that thin out to nothing
     sx, sy, d = math.copysign(1, x), math.copysign(1, y), SCREW_HEAD_D
-    ways = ((1, 0), (0, 1), (1, 1)) if sx > 0 else ((0, 1),)      # the -X end is not a foot
+    ways = ((1, 0), (0, 1), (1, 1)) if sx < 0 else ((0, 1),)      # the +X end is not a foot
     pts = []
     for z, g in ((Z_BACK - NOTCH_AT, 0.0), (Z_BACK - NOTCH_AT - 12.0, 12.0), (Z_REAR - 1.0, 12.0)):
         for gx, gy in ((0, 0),) + ways:
@@ -189,14 +207,13 @@ for x, y in BOSSES:
     boolean(case, L.hull("cut_notch", pts), 'DIFFERENCE')
 
 # openings
-# the USB facet: cut from its creases to the matching creases inside, so the walls round it keep their
-# thickness. A hair wider than both, so that no two surfaces coincide
-def wider(pts, by=0.05):
-    mid = sum(pts, Vector()) / len(pts)
-    return [p + (p - mid).normalized() * by for p in pts]
-k = shard_n.dot(s1) - WALL
-outer, inner = wider(shard), wider([p for p in hollow if abs(shard_n.dot(p) - k) < 1e-2])
-boolean(case, L.hull("cut_usb", outer + [p + shard_n for p in outer] + inner + [p - shard_n for p in inner]), 'DIFFERENCE')
+# the USB slot: through the foot (flat roof only 6 mm wide, the rest at 45 degrees), then out of the rear face
+y0, y1, x1, z1 = SLOT
+k = (y1 - y0) / 2 - 3.0
+boolean(case, L.hull("cut_usb", [(x, y, z) for x in (-W, USB_C[0] + 4.0) for y, z in (
+    (y0, Z_REAR - 1), (y1, Z_REAR - 1), (y1, -z1), (y1 - k, k - z1), (y0 + k, k - z1), (y0, -z1))]), 'DIFFERENCE')
+boolean(case, L.hull("cut_usb_rear", [(x, y, z) for z in (Z_REAR - 1, Z_REAR + 3 * WALL) for x, y in (
+    (-W, y0), (-W, y1), (x1 - 6.0, y1), (x1, y1 - 6.0), (x1, y0 + 6.0), (x1 - 6.0, y0))]), 'DIFFERENCE')
 # paper-clip holes, coming out on the sloping facets. BOOT and RST are 3.5 mm apart, so they share one slot
 for btns in TUBES:
     pts = []
@@ -204,6 +221,10 @@ for btns in TUBES:
         for z in (Z_REAR - 1, Z_IN + 1):
             pts += L.rrect_pts(x, y, PIN_D, PIN_D, PIN_D / 2, z, 16)
     boolean(case, L.hull("cut_pin", pts), 'DIFFERENCE')
+    if len(btns) == 1:      # the battery switch's comes out through the top foot at a shallow angle: open it up like the screw holes
+        x, y = btns[0]
+        boolean(case, L.hull("cut_pin_notch", [p for z, g in ((-24.0, 0.0), (-36.0, 12.0), (Z_REAR - 1, 12.0)) for h in (0.0, g)
+                                               for p in L.rrect_pts(x, y + h, PIN_D, PIN_D, PIN_D / 2, z, 16)]), 'DIFFERENCE')
 
 if L.stats(case)[0]:      # only when needed: on a sound mesh the weld can itself pinch an edge
     L.clean(case)
@@ -216,7 +237,7 @@ d = case.dimensions
 print(f"case {d.x:.1f} x {d.y:.1f} x {d.z:.1f} mm, hump {HUMP_D:.1f}, {n} tris, non-manifold {nm}, {vol:.1f} cm3; "
       f"screw {SCREW_L:.0f} mm: {SCREW_WEB:.1f} through the case, {SCREW_L - SCREW_WEB:.1f} into the module")
 
-# stand it up for a look: landscape, and a linked copy in portrait beside it (USB at the top)
+# stand it up for a look: landscape, and a linked copy in portrait beside it (USB at the bottom)
 def standing(side):
     """Local (Y up) -> world, with the foot that starts `side` / 2 below the centre on the desk."""
     M = Matrix(((1, 0, 0, 0), (0, S, -C, 0), (0, C, S, 0), (0, 0, 0, 1)))
@@ -228,7 +249,7 @@ if bpy.app.background:
     portrait = bpy.data.objects.new("Case portrait", case.data)
     portrait["s3case"] = "case"
     bpy.context.scene.collection.objects.link(portrait)
-    portrait.matrix_world = Matrix.Translation((110, 0, 0)) @ standing(W) @ Matrix.Rotation(-math.pi / 2, 4, 'Z')
+    portrait.matrix_world = Matrix.Translation((110, 0, 0)) @ standing(W) @ Matrix.Rotation(math.pi / 2, 4, 'Z')
     for o in list(bpy.data.objects):     # the startup cube, camera and light
         if not o.get("s3case"):
             bpy.data.objects.remove(o, do_unlink=True)

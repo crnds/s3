@@ -11,11 +11,13 @@ Print: flat on its back, screen opening up, exactly as case.stl loads. No suppor
   - the back edge is a 45-degree chamfer (a round-over would start almost flat on the bed);
   - all openings go straight up through the floor;
   - each screw recess has a stepped roof (see the screw cups), so its hole is never printed in mid-air;
-  - the floor, recesses and cups end on whole 0.2 mm layers.
+  - the floor, recesses, rib and screw bases end on whole 0.2 mm layers.
+To test the fit early, stop the print at 6.4 mm: the screw bases are finished by then.
 
 How it mounts (the seller's "slot method", JC3248W535EN/3-Structure_Diagram): the module
-drops into the pocket so the glass sits flush, and the four short screws from behind go
-into the module's own corner bosses.
+drops into the pocket until the glass sits RIM_H below the rim, and the four short screws from behind go
+into the module's own corner bosses. A low rib across the middle of the floor backs the
+housing up when the screen is pressed.
 
 Board numbers and their sources: see ../standard-tilt/make_case.py.
 Local frame: viewed from the FRONT, X right, Y up, Z out of the glass; z = 0 is the glass front.
@@ -42,30 +44,36 @@ GLASS_TO_BACK = 11.0                 # (measured) glass front -> back face of th
 
 # --------------------------------------------------------------------- case
 LAYER = 0.2              # print layer height
-CL = 0.75                # pocket clearance per side (from standard-tilt: 0.25 printed too tight)
+CL = 1.25                # pocket clearance per side (0.75 printed too close to the board)
 WALL = 2.0
 FLOOR = 2.0
 BACK_GAP = 0.7           # housing back -> floor (0.7 puts the screw seat on a whole layer)
 CORNER_R = 6.5           # outer corner
 BACK_CHAMFER = 1.5       # 45 degrees, on the bed
 FRONT_FILLET = 1.2       # round over the front outer edge
+RIM_H = 0.9              # the rim stands this far above the glass, to protect its edge (whole layers: 14.6 tall)
 LIP_FILLET = 0.5         # round over the pocket's lip, round the glass
 
 SCREW_CLEAR_D = 3.4
 SCREW_HEAD_D = 8.0       # head recess (measured on the real screws)
 SCREW_L = 3.0            # under the head to the tip (measured)
 SCREW_WEB = 1.0          # plastic between the head and the boss; the screw bites SCREW_L - SCREW_WEB
-CUP_D = SCREW_HEAD_D + 2 * 1.2
-USB_CUT = (8.5, 13.0)    # X x Y, room for the plug's overmold
+CUP_D = 9.1              # screw base: the seller's own tab size there (Slot method 1 .dxf, r 4.55)
+CUP_TIE = 2.0            # how far inward of the boss centre its tie to the walls starts
+CUP_LEAD = 0.8           # chamfer on its top edge: guides the housing down past the base. Keep
+                         # CUP_D / 2 + CL - CUP_LEAD < 5.5, the housing's scoop radius (see screw bases)
+USB_CUT = (14.0, 20.0)   # X x Y, room for a thick plug's overmold (8.5 x 13 was too small)
 SPK_CUT = (9.0, 7.0)
 PIN_D = 2.6              # BOOT / RST / battery switch, for a paper clip: ~3.4 inside, ~4.9 outside
-VENT = (40.0, 2.0)       # slot size
+VENT = (40.0, 2.0)       # slot size, tip to tip; the rib splits each one in two
+RIB = (4.0, 32.0)        # central rib behind the housing, X x Y (clear of the bottom connectors)
+RIB_GAP = 0.1            # rib top -> housing back: the screws pull the bosses down first
 VENT_Y = (-12.0, -6.0, 0.0, 6.0, 12.0)
 
 # ------------------------------------------------------------------- derived
 PX, PY = BW / 2 + CL, BH / 2 + CL
 W, H = 2 * (PX + WALL), 2 * (PY + WALL)
-Z_FRONT = 0.0
+Z_FRONT = RIM_H
 Z_FLOOR_IN = -GLASS_TO_BACK - BACK_GAP
 Z_BACK = Z_FLOOR_IN - FLOOR
 Z_HEAD = -GLASS_TO_BOSS - SCREW_WEB
@@ -91,13 +99,23 @@ g = LIP_FILLET + 1.0
 pocket.append((2 * (PX + g), 2 * (PY + g), BOARD_R + CL + g, Z_FRONT + 1.0))
 boolean(case, L.rrect_loft("cut_pocket", pocket), 'DIFFERENCE')
 
-# screw cups up to the corner bosses, each run 1 mm into the two walls of its corner
+# screw bases up to the corner bosses. The housing's corners are scooped out round each boss
+# (r ~5.5); a base that catches the scoop's edge holds the whole board up by 3.5 mm (the first
+# print, d 10.4). So each base is round wherever the housing can reach, and its chamfer guides
+# the board down from any offset the pocket allows; the screws then centre it. Behind that, a
+# tie joins it to the two walls of its corner. It starts only CUP_TIE inward of the boss centre:
+# flat sides running straight out to the walls would hit the scoop's tips
 for x, y in BOSSES:
     sx, sy = math.copysign(1, x), math.copysign(1, y)
-    x0, x1 = abs(x) - CUP_D / 2, PX + 1.0
-    y0, y1 = abs(y) - CUP_D / 2, PY + 1.0
-    boolean(case, rbox("cup", sx * (x0 + x1) / 2, sy * (y0 + y1) / 2, x1 - x0, y1 - y0, CUP_D / 2,
-                       Z_FLOOR_IN - 0.3, -GLASS_TO_BOSS), 'UNION')
+    z0, z1, k = Z_FLOOR_IN - 0.3, -GLASS_TO_BOSS, CUP_LEAD
+    round_ = [p for d, z in ((CUP_D, z0), (CUP_D, z1 - k), (CUP_D - 2 * k, z1)) for p in L.rrect_pts(x, y, d, d, d / 2, z, 16)]
+    boolean(case, L.hull("cup", round_), 'UNION')
+    # the tie: its outer corner follows the case's rounded one, 1 mm inside the wall
+    r = CORNER_R - WALL + 1.0
+    cx, cy = PX + 1.0 - r, PY + 1.0 - r
+    tie = [(cx + r * math.cos(t * math.pi / 32), cy + r * math.sin(t * math.pi / 32)) for t in range(17)]
+    tie += [(abs(x) - CUP_TIE, PY + 1.0), (abs(x) - CUP_TIE, abs(y)), (abs(x), abs(y) - CUP_TIE), (PX + 1.0, abs(y) - CUP_TIE)]
+    boolean(case, L.hull("cup_tie", [(sx * u, sy * v, z) for u, v in tie for z in (z0, z1)]), 'UNION')
 for x, y in BOSSES:
     boolean(case, cyl("cut_screw", x, y, Z_BACK - 1, -GLASS_TO_BOSS + 1, SCREW_CLEAR_D), 'DIFFERENCE')
     boolean(case, cyl("cut_head", x, y, Z_BACK - 1, Z_HEAD, SCREW_HEAD_D), 'DIFFERENCE')
@@ -113,10 +131,13 @@ for x, y in BOSSES:
 def opening(name, x, y, w, h, r):
     boolean(case, rbox(name, x, y, w, h, r, Z_BACK - 1, Z_FLOOR_IN + 1), 'DIFFERENCE')
 
-opening("cut_usb", *USB_C, *USB_CUT, 2.0)
+opening("cut_usb", *USB_C, *USB_CUT, 3.0)
 opening("cut_spk", *SPEAKER, *SPK_CUT, 2.0)
+vent_w = (VENT[0] - RIB[0]) / 2 - 1.0     # each half stops 1 mm short of the rib
 for y in VENT_Y:
-    opening("cut_vent", 0.0, y, *VENT, 1.0)
+    for i in (-1, 1):
+        opening("cut_vent", i * (VENT[0] - vent_w) / 2, y, vent_w, VENT[1], 1.0)
+boolean(case, rbox("rib", 0.0, 0.0, *RIB, RIB[0] / 2, Z_FLOOR_IN - 0.3, -GLASS_TO_BACK - RIB_GAP), 'UNION')
 # paper-clip holes, wider outside. BOOT and RST are 3.5 mm apart, so they share one slot:
 # two round holes would leave a sliver between them
 for btns in ((BTN_BOOT, BTN_RST), (BTN_BATT,)):
