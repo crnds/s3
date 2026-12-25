@@ -8,7 +8,7 @@
 // cross-fade). design.md sections 9 and 12.
 enum PressId {
   PRESS_NONE = 0, PRESS_SLEEP, PRESS_CLOSE, PRESS_WEATHER, PRESS_HEALTH, PRESS_GEAR,
-  PRESS_SHUFFLE, PRESS_ROW, PRESS_CELL, PRESS_STOPWATCH
+  PRESS_SHUFFLE, PRESS_ROW, PRESS_CELL, PRESS_STOPWATCH, PRESS_BTC
 };
 extern PressId pressedId;
 extern int pressedIndex;          // row / cell / stopwatch button index
@@ -19,9 +19,9 @@ bool navTick(uint32_t now);
 bool navTransitionActive();       // a composite (slide / sheet / fade) is on screen
 bool navPageTransitionActive();   // a page slide (or Reduce Motion page fade): media players hold
 void navInvalidatePosters();      // theme changed: the media pages' slide-in posters are stale
-bool navSheetOpen();              // Weather, Device Stats or Settings is up
+bool navSheetOpen();              // Weather, BTC, Device Stats or Settings is up
 void navGoToPage(int page, bool forward);   // serial keys; animated unless offline
-void navOpenSheet(int which);     // 0 weather, 1 device, 2 settings
+void navOpenSheet(int which);     // 0 weather, 1 device, 2 settings, 3 BTC
 void navRefreshBehind();          // theme changed under an open sheet: recompose the page behind it
 void navCloseSheet();
 void navFinishTransition();       // snap any running transition to its end

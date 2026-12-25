@@ -1,6 +1,7 @@
 // sim/state.js -- storage keys, device figures and STATE (the firmware UsageState + main.cpp globals).
 
 const WEATHER_HOURLY_N = 11;
+const BTC_CHART_N = 97;  // 15-min closes = 24h
 const WEATHER_DAILY_N = 5;
 const LAST_USAGE_KEY = 's3dashboard_v1_lastusage';
 const LAST_WEATHER_KEY = 's3dashboard_v1_weather';
@@ -57,11 +58,11 @@ const STATE = {
   weekModelPercent: -1, weekModelName: '', weekModelResets: '',
   creditsUsed: -1, creditsLimit: -1, creditsPercent: -1,
   lastFetchOkMs: 0,
-  btcPrice: -1, btcChangePct: null, aqi: -1, aqiSource: '',
+  btcPrice: -1, btcChangePct: null, btcChart: [], aqi: -1, aqiSource: '',
   weatherTempC: -999, weatherCode: -1, weatherHigh: -999, weatherLow: -999,
   weatherCondition: '', weatherHourly: [], weatherDaily: [],
   note: '', noteSize: 1,
-  weatherPageOpen: false, devicePageOpen: false,
+  weatherPageOpen: false, devicePageOpen: false, btcPageOpen: false,
   lastPollMs: 0,
   lastFetchSuccessMs: 0,
   currentPage: 0,

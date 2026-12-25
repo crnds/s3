@@ -11,6 +11,7 @@ void drawBtcCard(int cardX = TOK_LAYOUT_COL_LEFT_X, int cardY = BTC_Y,
                  int cardW = TOK_LAYOUT_COL_LEFT_W, int cardH = BTC_CARD_H);
 void drawAnalogClock(int cx, int cy, int r, int hour24, int minute, int second, bool haveReset, int resetHour24, int resetMinute);
 void aaRingF(int cx, int cy, float ro, float ri, uint16_t c, uint8_t alpha);
+void aaPlotLine(int x0, int w, const float* ys, int n, int bottom, uint16_t line, uint16_t area);
 void drawSectionLabel(int x, int y, const char* label);
 int drawMeter(int x, int y, int w, int h, int percent, uint16_t color);
 String fitText(FontId f, const char* s, int maxW);
@@ -31,6 +32,7 @@ String formatPaceDur(int currentPct, long elapsedSec, long remainingSec);
 void drawPaceFlag(int x, int baseline, bool ahead, int currentPct, long elapsedSec, long remainingSec, int xMax);
 String weekResetWeekdayLabel(long weekRem, const char* resets);
 void drawLimitsColumn(bool overview = false);
+static const int BTC_LOGO_R = 7;
 void drawBtcLogo(int cx, int cy);
 void drawTimerWedge(int cx, int cy, int r, float startAngle, float endAngle);
 void aqiColors(int aqi, uint16_t& bg, uint16_t& fg);

@@ -14,7 +14,7 @@ const LIST_VIEW_H = SCREEN_H - TOK_LAYOUT_HEADER_H;
 function isCatPage(p) { return p === GIF_PAGE || p === MOVIE_PAGE || p === MIXED_PAGE || p === OVERVIEW_PAGE; }
 function navCatLayout() { return isCatPage(STATE.currentPage) || !STATE.haveData; }
 function navTransitionActive() { return NAV.tKind !== null; }
-function navSheetOpen() { return STATE.weatherPageOpen || STATE.devicePageOpen || STATE.settingsScreen !== 'off'; }
+function navSheetOpen() { return STATE.weatherPageOpen || STATE.devicePageOpen || STATE.btcPageOpen || STATE.settingsScreen !== 'off'; }
 function withHold(fn) { const h = presentHold; presentHold = true; fn(); presentHold = h; }
 function preparePage() { withHold(render); }
 function redrawScreen() {
@@ -82,6 +82,7 @@ function navOpenSheet(which) {
   copyFrame(behindFrame, frameCanvas);
   STATE.weatherPageOpen = which === 0;
   STATE.devicePageOpen = which === 1;
+  STATE.btcPageOpen = which === 3;
   if (which === 2) { STATE.settingsScreen = 'list'; STATE.settingsSection = -1; STATE.settingsScrollOffset = 0; }
   drawSheetInto();
   if (STATE.cfgReduceMotion) { startFade(behindFrame); return; }
@@ -95,18 +96,18 @@ function navOpenSheet(which) {
 function navRefreshBehind() {
   if (navTransitionActive() || !navSheetOpen()) return;
   copyFrame(prevFrame, frameCanvas);
-  const w = STATE.weatherPageOpen, d = STATE.devicePageOpen, s = STATE.settingsScreen;
-  STATE.weatherPageOpen = STATE.devicePageOpen = false;
+  const w = STATE.weatherPageOpen, d = STATE.devicePageOpen, b = STATE.btcPageOpen, s = STATE.settingsScreen;
+  STATE.weatherPageOpen = STATE.devicePageOpen = STATE.btcPageOpen = false;
   STATE.settingsScreen = 'off';
   withHold(render);
   copyFrame(behindFrame, frameCanvas);
   copyFrame(frameCanvas, prevFrame);
-  STATE.weatherPageOpen = w; STATE.devicePageOpen = d; STATE.settingsScreen = s;
+  STATE.weatherPageOpen = w; STATE.devicePageOpen = d; STATE.btcPageOpen = b; STATE.settingsScreen = s;
 }
 function beginSheetDrop() {
   copyFrame(prevFrame, frameCanvas);
-  NAV.saved = { w: STATE.weatherPageOpen, d: STATE.devicePageOpen, s: STATE.settingsScreen };
-  STATE.weatherPageOpen = STATE.devicePageOpen = false;
+  NAV.saved = { w: STATE.weatherPageOpen, d: STATE.devicePageOpen, b: STATE.btcPageOpen, s: STATE.settingsScreen };
+  STATE.weatherPageOpen = STATE.devicePageOpen = STATE.btcPageOpen = false;
   STATE.settingsScreen = 'off';
   STATE.confirmArmedRow = -1;
   withHold(render);
@@ -115,7 +116,7 @@ function beginSheetDrop() {
 function undoSheetDrop() {
   copyFrame(behindFrame, frameCanvas);
   copyFrame(frameCanvas, prevFrame);
-  STATE.weatherPageOpen = NAV.saved.w; STATE.devicePageOpen = NAV.saved.d; STATE.settingsScreen = NAV.saved.s;
+  STATE.weatherPageOpen = NAV.saved.w; STATE.devicePageOpen = NAV.saved.d; STATE.btcPageOpen = NAV.saved.b; STATE.settingsScreen = NAV.saved.s;
   NAV.sheetClosing = false;
 }
 function closeSheetWith(v) {
@@ -243,7 +244,7 @@ function hitTest(x, y) {
     const i = settingsLeafHit(x, y);
     return i >= 0 ? ['cell', i] : [null, -1];
   }
-  if (STATE.weatherPageOpen) return ['sheetAny', -1];  // no close glyph: tap anywhere
+  if (STATE.weatherPageOpen || STATE.btcPageOpen) return ['sheetAny', -1];  // no close glyph: tap anywhere
   if (STATE.devicePageOpen) return [closeHit ? 'close' : 'sheetAny', -1];
   const offline = !STATE.haveData;
   // Page controls (design.md 9.2): shuffle, then the 56x40 strip targets, then
@@ -259,6 +260,7 @@ function hitTest(x, y) {
   }
   if (!offline && STATE.currentPage === 0 && inRect(x, y, WEATHER_HIT_X0, WEATHER_HIT_Y0, WEATHER_HIT_X1, WEATHER_HIT_Y1)) return ['weather', -1];
   if (!offline && STATE.currentPage === OVERVIEW_PAGE && inRect(x, y, OV_WX_HIT_X0, OV_WX_HIT_Y0, OV_WX_HIT_X1, OV_WX_HIT_Y1)) return ['weather', -1];
+  if (!offline && STATE.currentPage === 0 && inRect(x, y, BTC_HIT_X0, BTC_HIT_Y0, BTC_HIT_X1, BTC_HIT_Y1)) return ['btc', -1];
   // Stopwatch buttons: a disabled one is a dead tap (no page turn, no press).
   if (!offline && STATE.currentPage === STOPWATCH_PAGE) {
     const b = stopwatchHit(x, y);
@@ -266,7 +268,7 @@ function hitTest(x, y) {
   }
   return ['half', -1];
 }
-const PRESSABLE = new Set(['sleep', 'close', 'row', 'cell', 'weather', 'health', 'gear', 'shuffle', 'stopwatch']);
+const PRESSABLE = new Set(['sleep', 'close', 'row', 'cell', 'weather', 'btc', 'health', 'gear', 'shuffle', 'stopwatch']);
 
 function onDown(x, y, now) {
   const G = NAV.G = { active: true, x0: x, y0: y, x, y, target: null, index: -1, drag: null, grab: 0, gx: 0, gy: 0, grabbedSheet: false };
@@ -306,7 +308,7 @@ function dragFor(horizontal, dx) {
     if (horizontal) return dx > 0 ? 'back' : 'dead';
     return 'sheet';
   }
-  if (STATE.weatherPageOpen || STATE.devicePageOpen) return (horizontal || STATE.cfgReduceMotion) ? 'dead' : 'sheet';
+  if (STATE.weatherPageOpen || STATE.devicePageOpen || STATE.btcPageOpen) return (horizontal || STATE.cfgReduceMotion) ? 'dead' : 'sheet';
   if (horizontal && STATE.haveData && !STATE.cfgReduceMotion) return 'page';
   return 'dead';
 }
@@ -423,6 +425,7 @@ function commitTap(now) {
     }
     case 'cell': settingsLeafActivate(index, now); renderSettings(); break;
     case 'weather': redrawScreen(); navOpenSheet(0); break;
+    case 'btc': redrawScreen(); navOpenSheet(3); break;
     case 'health': redrawScreen(); navOpenSheet(1); break;
     case 'gear': redrawScreen(); navOpenSheet(2); break;
     case 'shuffle':

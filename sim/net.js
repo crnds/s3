@@ -36,6 +36,7 @@ function applyUsageDoc(doc, fromNetwork = true) {
   if (doc.btc && doc.btc.price > 0) {
     STATE.btcPrice = doc.btc.price;
     if (typeof doc.btc.changePct === 'number') STATE.btcChangePct = doc.btc.changePct;
+    if (Array.isArray(doc.btc.chart) && doc.btc.chart.length >= 2) STATE.btcChart = doc.btc.chart.slice(-BTC_CHART_N);
   }
   if (doc.weather) applyWeatherDoc(doc.weather);
   if (doc.aqi && doc.aqi.aqi >= 0) {

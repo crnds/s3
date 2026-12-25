@@ -31,6 +31,12 @@ const int WEATHER_CARD_Y = CLOCK_CARD_Y + CLOCK_CARD_H + TOK_SPACE_GUTTER;  // 2
 const int WEATHER_HIT_X0 = TOK_LAYOUT_COL_RIGHT_X, WEATHER_HIT_X1 = TOK_LAYOUT_CONTENT_X1;
 const int WEATHER_HIT_Y0 = WEATHER_CARD_Y, WEATHER_HIT_Y1 = TOK_LAYOUT_CONTENT_Y1;
 
+// BTC card (status page only; the same card on other pages is not a target).
+// The whole card opens the BTC sheet, bar its bottom-left corner, which the
+// Device Stats strip target takes first.
+const int BTC_HIT_X0 = TOK_LAYOUT_COL_LEFT_X, BTC_HIT_X1 = TOK_LAYOUT_COL_LEFT_X + TOK_LAYOUT_COL_LEFT_W;
+const int BTC_HIT_Y0 = BTC_Y, BTC_HIT_Y1 = BTC_Y + BTC_CARD_H;
+
 // Overview page grid (design.md 7.5): 3 x 3 cells in the 464 x 284 content
 // area with 8px gutters -- 149 + 8 + 150 + 8 + 149 = 464, 89 + 8 + 90 + 8 + 89
 // = 284. Row by row: 5H, WK, clock / date, month calendar, BTC / weather,

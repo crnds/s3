@@ -13,7 +13,7 @@ STATE = {
     "clients": {},      # client ip -> last request ts, shows who is polling us
     "limits": None,     # latest plan-limit snapshot from the OAuth usage endpoint
     "context": None,    # {tokens, ts} — newest assistant event's context size
-    "btc": None,        # {price, changePct} from Binance — fetched here so the board needs no TLS
+    "btc": None,        # {price, changePct, chart?} from Binance — fetched here so the board needs no TLS
     # Bangkok weather for the status card + Weather page: current + next-6h
     # hourly + next-5d daily, fetched here so the board needs no TLS.
     "weather": None,

@@ -143,6 +143,42 @@ void aaRingF(int cx, int cy, float ro, float ri, uint16_t c, uint8_t alpha) {
   }
 }
 
+// A 2px polyline through n >= 2 evenly spaced points (ys, x from x0 to
+// x0 + w - 1) over a solid area down to `bottom`. Coverage = 1.5 - distance to
+// the nearest segment (round joins). One pass over the line's own pixels:
+// ~96 drawWideLine calls would each blend their overlapping joins twice.
+void aaPlotLine(int x0, int w, const float* ys, int n, int bottom, uint16_t line, uint16_t area) {
+  const float step = (w - 1) / (float)(n - 1);
+  auto seg = [&](float c) { return constrain((int)floorf(c / step), 0, n - 2); };
+  for (int c = 0; c < w; c++) {
+    const int i = seg(c), top = (int)ceilf(ys[i] + (ys[i + 1] - ys[i]) * (c / step - i));
+    if (top <= bottom) g->fillRect(x0 + c, top, 1, bottom - top + 1, area);
+  }
+  for (int c = 0; c < w; c++) {
+    const int i0 = seg(c - 1.5f), i1 = seg(c + 1.5f);
+    float lo = 1e9f, hi = -1e9f;  // the line's y range within reach of this column
+    for (int i = i0; i <= i1; i++) {
+      const float slope = (ys[i + 1] - ys[i]) / step;
+      const float ya = ys[i] + slope * (max(c - 1.5f, i * step) - i * step);
+      const float yb = ys[i] + slope * (min(c + 1.5f, (i + 1) * step) - i * step);
+      lo = min(lo, min(ya, yb));
+      hi = max(hi, max(ya, yb));
+    }
+    for (int y = (int)floorf(lo - 1.5f); y <= (int)ceilf(hi + 1.5f); y++) {
+      float d2 = 1e9f;
+      for (int i = i0; i <= i1; i++) {
+        const float dy = ys[i + 1] - ys[i], px = c - i * step, py = y - ys[i];
+        const float t = constrain((px * step + py * dy) / (step * step + dy * dy), 0.0f, 1.0f);
+        const float ex = px - t * step, ey = py - t * dy;
+        d2 = min(d2, ex * ex + ey * ey);
+      }
+      const float cov = 1.5f - sqrtf(d2);
+      if (cov < 1.0f / 32) continue;
+      blendPx(x0 + c, y, line, cov >= 1 ? 255 : (uint8_t)(cov * 255));
+    }
+  }
+}
+
 // ── PRIMITIVES ─────────────────────────────────────────────
 // Card (design.md 11.1): a surface step, radius.md, no border -- except the
 // 1px gray.4 outline Increase Contrast adds.
@@ -674,7 +710,6 @@ void drawLimitsColumn(bool overview) {
 
 // Bitcoin logo: 15px orange disc with a black (bg.canvas) pixel-drawn B and two ticks
 // (top and bottom), centred on (cx, cy). Twin of simulator-s3.html's.
-static const int BTC_LOGO_R = 7;
 void drawBtcLogo(int cx, int cy) {
   static const char* const B[9] = {
     ".X.X.",
@@ -699,7 +734,8 @@ void drawBtcLogo(int cx, int cy) {
 // steps down to md, then sm. The rows keep the 60px card's places in a taller
 // box (the Overview cell): the extra height goes to the bottom (design.md 7.2).
 void drawBtcCard(int cardX, int cardY, int cardW, int cardH) {
-  drawCard(cardX, cardY, cardW, cardH);
+  // Only the Status page's card is a target (nav.cpp), so only it is ever pressed.
+  drawCardSurface(cardX, cardY, cardW, cardH, pressedId == PRESS_BTC ? TOK_COLOR_SURFACE_RAISED : TOK_COLOR_SURFACE_CARD);
   const int x = cardX + TOK_SPACE_SM, w = cardW - 2 * TOK_SPACE_SM;
   const int cy = cardY + TOK_SPACE_SM + BTC_LOGO_R;
   drawBtcLogo(x + BTC_LOGO_R, cy);

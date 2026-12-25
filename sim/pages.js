@@ -79,6 +79,7 @@ function drawGifPage(offline) {
 function render() {
   gfx.fillScreen(TOK_COLOR_BG_CANVAS);
   if (STATE.weatherPageOpen) drawWeatherPage();
+  else if (STATE.btcPageOpen) drawBtcPage();
   else if (STATE.devicePageOpen) drawDevicePage();
   else if (navCatLayout()) { drawGifPage(!STATE.haveData); presentFrame(); return; }
   else {

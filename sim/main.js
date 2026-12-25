@@ -33,7 +33,7 @@ function exitScreenSleep() {
   applyEffectiveBrightness(TOK_MOTION_BACKLIGHT_WAKE_MS);
 }
 // ── LOOP (main.cpp's loop(), ~30 passes/sec) ──────────────────
-let lastRenderMs = 0, lastSheetRenderMs = 0, lastAmbientMs = 0;
+let lastRenderMs = 0, lastSheetRenderMs = 0, lastAmbientMs = 0, lastBtcKey = -1;
 function tick() {
   const start = performance.now(), now = start;
   backlightTick(now);
@@ -71,6 +71,13 @@ function tick() {
     if (navSheetOpen()) {
       if (STATE.devicePageOpen && !navTransitionActive() && now - lastSheetRenderMs >= 1000) {
         lastSheetRenderMs = now;
+        render();
+        needPresent = false;
+      }
+      // BTC sheet: redrawn when a poll lands or the data goes stale.
+      const btcKey = STATE.pollOkSeq * 2 + (dataStale() ? 1 : 0);
+      if (STATE.btcPageOpen && !navTransitionActive() && btcKey !== lastBtcKey) {
+        lastBtcKey = btcKey;
         render();
         needPresent = false;
       }

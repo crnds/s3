@@ -1,4 +1,4 @@
-"""Open-Meteo weather parse and the Air4Thai station median."""
+"""BTC price + 24h chart, Open-Meteo weather parse and the Air4Thai station median."""
 import unittest
 from unittest import mock
 from datetime import datetime, timedelta
@@ -142,6 +142,80 @@ class AqiFallback(unittest.TestCase):
     def test_no_token_skips_aqicn(self):
         self.assertEqual(self.fetch(None, self.AIR4THAI_OK, token=None), self.AIR4THAI_OK)
         self.assertEqual(self.calls, ["air4thai"])
+
+
+def kline(close):
+    return [1798191900000, "1.0", "2.0", "0.5", close, "778.3", 1798192799999]
+
+
+class BtcChart(unittest.TestCase):
+    def test_closes_in_whole_dollars_oldest_first(self):
+        self.assertEqual(market.parse_klines([kline("50374.99"), kline("50401.20")]), [50375, 50401])
+
+    def test_bad_rows_are_skipped_and_too_few_is_none(self):
+        self.assertEqual(market.parse_klines([kline("1.0"), [1], None, kline("x"), kline("nan"), kline("3.0")]), [1, 3])
+        for doc in ([], [kline("5.0")], {"code": -1121, "msg": "Invalid symbol."}, None):
+            with self.subTest(doc=doc):
+                self.assertIsNone(market.parse_klines(doc))
+
+    def test_the_line_ends_at_the_live_price(self):
+        chart = [10, 20, 30]
+        self.assertEqual(market.btc_payload({"price": 41.6, "changePct": 1.0}, chart, 60),
+                         {"price": 41.6, "changePct": 1.0, "chart": [10, 20, 42]})
+        self.assertEqual(chart, [10, 20, 30])  # the kept chart is not edited
+
+    def test_no_chart_or_a_stale_one_is_left_out(self):
+        btc = {"price": 41.6}
+        self.assertEqual(market.btc_payload(btc, None, 0), btc)
+        self.assertEqual(market.btc_payload(btc, [1, 2], market.BTC_CHART_MAX_AGE_SEC + 1), btc)
+
+
+class MarketLoopBtc(unittest.TestCase):
+    """market_loop's body run by hand, one entry of `ticks` per pass."""
+
+    def run_ticks(self, ticks):
+        self.now, sent = 1_800_000_000.0, []
+
+        def answer(v):
+            if isinstance(v, Exception):
+                raise v
+            return v
+
+        def gated(body):
+            for self.tick in ticks:
+                self.now += self.tick.get("wait", 30)
+                body()
+
+        def set_state(key, value):
+            if key == "btc":
+                sent.append(value)
+
+        with mock.patch.object(market, "activity_gated_loop", gated), \
+                mock.patch.object(market, "state_set", set_state), \
+                mock.patch.object(market, "battery_save_active", lambda: False), \
+                mock.patch.object(market, "fetch_btc", lambda: answer(self.tick["btc"])), \
+                mock.patch.object(market, "fetch_btc_chart", lambda: answer(self.tick.get("chart"))), \
+                mock.patch.object(market, "fetch_weather", lambda: None), \
+                mock.patch.object(market, "fetch_aqi", lambda: None), \
+                mock.patch.object(market, "log_err"), \
+                mock.patch.object(market.time, "time", lambda: self.now), \
+                mock.patch.object(market.time, "sleep"):
+            market.market_loop()
+        return sent
+
+    def test_chart_failure_keeps_the_price_and_the_last_chart(self):
+        down = OSError("down")
+        sent = self.run_ticks([{"btc": {"price": 5.0}, "chart": down},
+                               {"btc": {"price": 6.0}, "chart": [1, 2, 3]},
+                               {"btc": {"price": 7.0}, "chart": down, "wait": 400},
+                               {"btc": {"price": 8.0}, "chart": down, "wait": 3600}])
+        self.assertEqual(sent, [{"price": 5.0}, {"price": 6.0, "chart": [1, 2, 6]},
+                                {"price": 7.0, "chart": [1, 2, 7]}, {"price": 8.0}])
+
+    def test_price_failure_sends_nothing_and_loses_no_chart(self):
+        sent = self.run_ticks([{"btc": OSError("down"), "chart": [1, 2, 3]}, {"btc": {"price": 6.0}}])
+        self.assertEqual(sent, [{"price": 6.0, "chart": [1, 2, 6]}])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -36,7 +36,7 @@ void drawMediaPageStatic() {
 void render() {
   // The media pages are animated frame-by-frame by gifTick() in loop(), not
   // drawn here (unless a sheet is up over them); offline is also gifTick()'s.
-  bool sheet = weatherPageOpen || devicePageOpen;
+  bool sheet = weatherPageOpen || devicePageOpen || btcPageOpen;
   if (!sheet && (currentPage == GIF_PAGE || currentPage == MOVIE_PAGE || currentPage == MIXED_PAGE ||
                  currentPage == OVERVIEW_PAGE)) return;
   uint32_t startUs = micros();
@@ -45,6 +45,8 @@ void render() {
   g->fillScreen(TOK_COLOR_BG_CANVAS);
   if (weatherPageOpen) {
     drawWeatherPage();
+  } else if (btcPageOpen) {
+    drawBtcPage();
   } else if (devicePageOpen) {
     drawDevicePage();
   } else {

@@ -142,6 +142,7 @@ const int SLEEP_HIT_Y0 = 0, SLEEP_HIT_Y1 = TOK_CORNER_HIT_Y1;
 // churn on every poll.
 const int WEATHER_HOURLY_N = 11;
 const int WEATHER_DAILY_N = 5;
+const int BTC_CHART_N = 97;  // BTC sheet's line: 15-min closes = 24h
 struct WeatherHour {
   int8_t hour = -1;   // 0-23 local; -1 = empty slot
   int8_t tempC = 0;
@@ -190,6 +191,8 @@ struct UsageState {
   int8_t claudeActive = -1;
   double btcPrice = -1;     // BTC/USDT (from the Mac via /api/usage); -1 = unknown
   double btcChangePct = NAN; // rolling 24h change in %; NAN = unknown
+  int32_t btcChart[BTC_CHART_N];  // whole dollars, oldest first; the last is the live price
+  uint8_t btcChartCount = 0;      // 0 = not received yet
   int aqi = -1;              // Bangkok AQI (from the Mac via /api/usage); -1 = unknown
   char aqiSource[12] = "";   // who measured it: "aqicn", "air4thai", "open-meteo"; "" = not told
   float weatherTempC = -999; // Bangkok temp (from the Mac via /api/usage); -999 = unknown
@@ -231,6 +234,8 @@ extern int cfgLastPage;
 // Weather sheet (tap the status page's weather card). Not a carousel page:
 // a read-only sheet -- close glyph, tap anywhere or drag down dismisses.
 extern bool weatherPageOpen;
+// BTC sheet (tap the status page's BTC card). Same pattern.
+extern bool btcPageOpen;
 // Device Stats sheet (tap the status strip's health glyphs). Same pattern.
 extern bool devicePageOpen;
 enum SettingsScreen { SET_OFF, SET_LIST, SET_LEAF };

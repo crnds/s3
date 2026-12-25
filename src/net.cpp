@@ -313,6 +313,15 @@ static bool applyUsageDoc(const JsonDocument& doc, bool fromNetwork) {
     if (p > 0) STATE.btcPrice = p;
     JsonVariantConst chg = doc["btc"]["changePct"];
     if (chg.is<double>()) STATE.btcChangePct = chg.as<double>();
+    JsonArrayConst chart = doc["btc"]["chart"].as<JsonArrayConst>();
+    if (chart.size() >= 2) {
+      uint8_t n = 0;
+      for (JsonVariantConst v : chart) {
+        if (n >= BTC_CHART_N) break;
+        STATE.btcChart[n++] = v.as<int32_t>();
+      }
+      STATE.btcChartCount = n;
+    }
   }
   if (!doc["weather"].isNull()) {
     applyWeatherDoc(doc["weather"].as<JsonObjectConst>());

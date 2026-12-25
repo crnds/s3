@@ -36,6 +36,7 @@ int currentPage = 0;
 int cfgBootPage = 0;  // which page currentPage starts on; overridable via flash "boot_page"
 int cfgLastPage = 0;  // last page shown before the most recent restart; flash "last_page"
 bool weatherPageOpen = false;  // Weather sheet (tap the status page's weather card)
+bool btcPageOpen = false;      // BTC sheet (tap the status page's BTC card)
 bool devicePageOpen = false;   // Device Stats sheet (tap the status strip's health glyphs)
 SettingsScreen settingsScreen = SET_OFF;
 int settingsScrollOffset = 0;  // vertical scroll position (px) of the SET_LIST list
@@ -410,11 +411,20 @@ static void loopHourlySignal(uint32_t now) {
 static void loopDraw(uint32_t now, bool offline, bool catMode, bool ambientDue,
                      uint32_t& lastAmbientMs, bool& needPresent) {
   if (navSheetOpen()) {
-    // Sheets are drawn on entry / change. Device Stats is live (1 Hz); a
+    // Sheets are drawn on entry / change. Device Stats is live (1 Hz), the BTC
+    // sheet follows the polls; a
     // Settings toast is cleared when it expires.
     static uint32_t lastSheetRenderMs = 0;
     if (devicePageOpen && !navTransitionActive() && now - lastSheetRenderMs >= 1000) {
       lastSheetRenderMs = now;
+      render();
+      needPresent = false;
+    }
+    // BTC sheet: redrawn when a poll lands or the data goes stale.
+    static uint32_t lastBtcKey = UINT32_MAX;
+    const uint32_t btcKey = pollOkSeq * 2 + (dataStale() ? 1 : 0);
+    if (btcPageOpen && !navTransitionActive() && btcKey != lastBtcKey) {
+      lastBtcKey = btcKey;
       render();
       needPresent = false;
     }

@@ -100,7 +100,7 @@ static void preparePage() {
 // Redraw whatever is on screen now (pressed states change on the next present).
 static void redrawScreen() {
   if (settingsScreen != SET_OFF) { renderSettings(); return; }
-  if (weatherPageOpen || devicePageOpen) { render(); return; }
+  if (weatherPageOpen || devicePageOpen || btcPageOpen) { render(); return; }
   if (navCatLayout()) {
     bool offline = !STATE.haveData;
     if (catPanePage(offline)) {
@@ -145,12 +145,12 @@ static uint32_t lastTickMs = 0;
 
 // What was open when a sheet started to drop -- grabbing it mid-drop and
 // throwing it back up restores exactly this.
-static bool savedWeather = false, savedDevice = false;
+static bool savedWeather = false, savedDevice = false, savedBtc = false;
 static SettingsScreen savedSettings = SET_OFF;
 
 bool navTransitionActive() { return tKind != T_NONE; }
 bool navPageTransitionActive() { return tKind == T_PAGE || (tKind == T_FADE && fadeIsPage); }
-bool navSheetOpen() { return weatherPageOpen || devicePageOpen || settingsScreen != SET_OFF; }
+bool navSheetOpen() { return weatherPageOpen || devicePageOpen || btcPageOpen || settingsScreen != SET_OFF; }
 
 static int sheetScrimLevel(int vis) {
   if (cfgReduceMotion) return 0;
@@ -300,6 +300,7 @@ void navOpenSheet(int which) {
   memcpy(behindFrame, fb(), FRAME_BYTES);
   weatherPageOpen = (which == 0);
   devicePageOpen = (which == 1);
+  btcPageOpen = (which == 3);
   if (which == 2) {
     settingsScreen = SET_LIST;
     settingsSection = -1;
@@ -322,9 +323,9 @@ void navOpenSheet(int which) {
 void navRefreshBehind() {
   if (!behindFrame || !prevFrame || tKind != T_NONE || !navSheetOpen()) return;
   memcpy(prevFrame, fb(), FRAME_BYTES);
-  bool w = weatherPageOpen, d = devicePageOpen;
+  bool w = weatherPageOpen, d = devicePageOpen, b = btcPageOpen;
   SettingsScreen s = settingsScreen;
-  weatherPageOpen = devicePageOpen = false;
+  weatherPageOpen = devicePageOpen = btcPageOpen = false;
   settingsScreen = SET_OFF;
   bool held = presentHold;
   presentHold = true;
@@ -335,6 +336,7 @@ void navRefreshBehind() {
   memcpy(fb(), prevFrame, FRAME_BYTES);
   weatherPageOpen = w;
   devicePageOpen = d;
+  btcPageOpen = b;
   settingsScreen = s;
 }
 
@@ -344,8 +346,9 @@ static void beginSheetDrop() {
   memcpy(prevFrame, fb(), FRAME_BYTES);
   savedWeather = weatherPageOpen;
   savedDevice = devicePageOpen;
+  savedBtc = btcPageOpen;
   savedSettings = settingsScreen;
-  weatherPageOpen = devicePageOpen = false;
+  weatherPageOpen = devicePageOpen = btcPageOpen = false;
   settingsScreen = SET_OFF;
   confirmArmedRow = -1;
   bool held = presentHold;
@@ -367,6 +370,7 @@ static void undoSheetDrop() {
   memcpy(fb(), prevFrame, FRAME_BYTES);
   weatherPageOpen = savedWeather;
   devicePageOpen = savedDevice;
+  btcPageOpen = savedBtc;
   settingsScreen = savedSettings;
   sheetClosing = false;
 }
@@ -549,7 +553,7 @@ static bool listStep(float dt) {
 // ── GESTURES ───────────────────────────────────────────────
 enum Target {
   TG_NONE, TG_SLEEP, TG_CLOSE, TG_SHEET_ANY, TG_ROW, TG_CELL,
-  TG_WEATHER, TG_HEALTH, TG_GEAR, TG_SHUFFLE, TG_STOPWATCH, TG_HALF
+  TG_WEATHER, TG_BTC, TG_HEALTH, TG_GEAR, TG_SHUFFLE, TG_STOPWATCH, TG_HALF
 };
 enum Drag { DR_NONE, DR_PAGE, DR_SHEET, DR_LIST, DR_BACK, DR_DEAD };
 
@@ -592,7 +596,7 @@ static Target hitTest(int32_t x, int32_t y, int& idx) {
     idx = settingsLeafHit(x, y);
     return idx >= 0 ? TG_CELL : TG_NONE;
   }
-  if (weatherPageOpen) return TG_SHEET_ANY;  // no close glyph: tap anywhere
+  if (weatherPageOpen || btcPageOpen) return TG_SHEET_ANY;  // no close glyph: tap anywhere
   if (devicePageOpen) return closeHit ? TG_CLOSE : TG_SHEET_ANY;
   bool offline = !STATE.haveData;
   // Page controls (design.md 9.2): the shuffle button keeps its whole box; the
@@ -612,6 +616,8 @@ static Target hitTest(int32_t x, int32_t y, int& idx) {
       inRect(x, y, WEATHER_HIT_X0, WEATHER_HIT_Y0, WEATHER_HIT_X1, WEATHER_HIT_Y1)) return TG_WEATHER;
   if (!offline && currentPage == OVERVIEW_PAGE &&
       inRect(x, y, OV_WX_HIT_X0, OV_WX_HIT_Y0, OV_WX_HIT_X1, OV_WX_HIT_Y1)) return TG_WEATHER;
+  if (!offline && currentPage == 0 &&
+      inRect(x, y, BTC_HIT_X0, BTC_HIT_Y0, BTC_HIT_X1, BTC_HIT_Y1)) return TG_BTC;
   // Stopwatch buttons: a disabled one is a dead tap (no page turn, no press).
   if (!offline && currentPage == STOPWATCH_PAGE) {
     int b = stopwatchHit(x, y);
@@ -630,6 +636,7 @@ static PressId pressFor(Target t) {
     case TG_ROW: return PRESS_ROW;
     case TG_CELL: return PRESS_CELL;
     case TG_WEATHER: return PRESS_WEATHER;
+    case TG_BTC: return PRESS_BTC;
     case TG_HEALTH: return PRESS_HEALTH;
     case TG_GEAR: return PRESS_GEAR;
     case TG_SHUFFLE: return PRESS_SHUFFLE;
@@ -693,7 +700,7 @@ static Drag dragFor(bool horizontal, int32_t dx, int32_t dy) {
     if (horizontal) return dx > 0 ? DR_BACK : DR_DEAD;
     return DR_SHEET;
   }
-  if (weatherPageOpen || devicePageOpen) return (horizontal || cfgReduceMotion) ? DR_DEAD : DR_SHEET;
+  if (weatherPageOpen || devicePageOpen || btcPageOpen) return (horizontal || cfgReduceMotion) ? DR_DEAD : DR_SHEET;
   if (horizontal && STATE.haveData && !cfgReduceMotion) return DR_PAGE;
   return DR_DEAD;
 }
@@ -898,6 +905,7 @@ static void commitTap(uint32_t now) {
       renderSettings();
       break;
     case TG_WEATHER: redrawScreen(); navOpenSheet(0); break;
+    case TG_BTC: redrawScreen(); navOpenSheet(3); break;
     case TG_HEALTH: redrawScreen(); navOpenSheet(1); break;
     case TG_GEAR: redrawScreen(); navOpenSheet(2); break;
     case TG_SHUFFLE:

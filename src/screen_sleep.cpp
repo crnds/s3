@@ -48,7 +48,7 @@ void exitScreenSleep() {
   displaySetSleep(false);
   bool catMode = navCatLayout();
   if (settingsScreen != SET_OFF) renderSettings();
-  else if (catMode && !weatherPageOpen && !devicePageOpen) presentFrame();
+  else if (catMode && !weatherPageOpen && !devicePageOpen && !btcPageOpen) presentFrame();
   else render();
   // DISPON first, then the backlight fades up (motion.backlight.wake): the
   // frame is intact, so the screen is effectively there at once.

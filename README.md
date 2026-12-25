@@ -8,7 +8,7 @@ Seven pages in a carousel:
 
 | # | Page | |
 |---|---|---|
-| 1 | Status | 5h / week limits with pace flag, BTC, Bangkok analog + digital clock, calendar with Thai holidays and the AQI bar, 10-hour weather strip (tap → Weather sheet) |
+| 1 | Status | 5h / week limits with pace flag, BTC (tap → BTC sheet: price and 24h line chart), Bangkok analog + digital clock, calendar with Thai holidays and the AQI bar, 10-hour weather strip (tap → Weather sheet) |
 | 2 | Usage | `/usage`-style limits column (context, 5h, weekly, per-model, credits), top 4 projects (7 days) and the 7-day token trend |
 | 3 | Cats | full-screen cat GIFs, embedded in the firmware |
 | 4 | Movies | `.mjpeg` playback from the SD card's `/movies/` |

@@ -6,6 +6,9 @@
  },
  "btc": {
   "changePct": "value",
+  "chart": [
+   "value"
+  ],
   "price": "value"
  },
  "clients": [

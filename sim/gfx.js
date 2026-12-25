@@ -93,6 +93,40 @@ const gfx = {
       }
     }
   },
+  // pages_common.cpp's aaPlotLine: a 2px polyline (coverage = 1.5 - distance to
+  // the nearest segment, round joins) over a solid area down to `bottom`.
+  aaPlotLine(x0, w, ys, n, bottom, line, area) {
+    const step = (w - 1) / (n - 1);
+    const seg = (c) => Math.max(0, Math.min(n - 2, Math.floor(c / step)));
+    ctx.fillStyle = area;
+    for (let c = 0; c < w; c++) {
+      const i = seg(c), top = Math.ceil(ys[i] + (ys[i + 1] - ys[i]) * (c / step - i));
+      if (top <= bottom) ctx.fillRect(x0 + c, top, 1, bottom - top + 1);
+    }
+    for (let c = 0; c < w; c++) {
+      const i0 = seg(c - 1.5), i1 = seg(c + 1.5);
+      let lo = 1e9, hi = -1e9;  // the line's y range within reach of this column
+      for (let i = i0; i <= i1; i++) {
+        const slope = (ys[i + 1] - ys[i]) / step;
+        const ya = ys[i] + slope * (Math.max(c - 1.5, i * step) - i * step);
+        const yb = ys[i] + slope * (Math.min(c + 1.5, (i + 1) * step) - i * step);
+        lo = Math.min(lo, ya, yb); hi = Math.max(hi, ya, yb);
+      }
+      for (let y = Math.floor(lo - 1.5); y <= Math.ceil(hi + 1.5); y++) {
+        let d2 = 1e9;
+        for (let i = i0; i <= i1; i++) {
+          const dy = ys[i + 1] - ys[i], px = c - i * step, py = y - ys[i];
+          const t = Math.max(0, Math.min(1, (px * step + py * dy) / (step * step + dy * dy)));
+          const ex = px - t * step, ey = py - t * dy;
+          d2 = Math.min(d2, ex * ex + ey * ey);
+        }
+        const cov = 1.5 - Math.sqrt(d2);
+        if (cov < 1 / 32) continue;
+        ctx.fillStyle = cov >= 1 ? line : rgbaOf(line, Math.floor(cov * 255) / 255);
+        ctx.fillRect(x0 + c, y, 1, 1);
+      }
+    }
+  },
   fillTriangle(x0, y0, x1, y1, x2, y2, c) {
     ctx.fillStyle = c; ctx.beginPath();
     ctx.moveTo(x0 + 0.5, y0 + 0.5); ctx.lineTo(x1 + 0.5, y1 + 0.5); ctx.lineTo(x2 + 0.5, y2 + 0.5);

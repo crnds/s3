@@ -17,6 +17,8 @@ from s3srv.state import activity_gated_loop, state_set
 # handshake — proxying these through the plain-HTTP endpoint it already polls
 # avoids TLS on the board entirely.
 BTC_URL = "https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT"
+# The BTC sheet's 24h line: 97 closes 15 min apart = 24h end to end.
+BTC_CHART_URL = "https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=97"
 # Open-Meteo: current + hourly + daily so the board can render the Weather
 # page (next 6h + next 5 days) without a second HTTPS call.
 WEATHER_URL = (
@@ -60,15 +62,17 @@ OPENMETEO_AQI_URL = (
     "?latitude=13.7563&longitude=100.5018&current=us_aqi_pm2_5&timezone=Asia%2FBangkok"
 )
 AQI_INTERVAL_SEC = 900  # battery save too: one small request
-# 120s is plenty for a 320px ticker tile — this loop's TLS handshakes are the
-# main new radio load since BTC/weather moved off the board, and 2-min freshness
-# reads identically on screen. (The old 10s cadence was ~8640 HTTPS/day of
-# radio/TLS work that never changed what the board could usefully show.)
-# On battery: stretch further (3 min BTC / 30 min weather) so the Mac isn't
-# doing continuous HTTPS while trying to idle; pairs with the board's
+# 30s on AC: the BTC sheet is a price page, and with the board's 20s poll the
+# number on it is at most ~50s old. One small request each; the 24h chart moves
+# slowly, so it has its own longer interval.
+# On battery: stretch (3 min price / 15 min chart / 30 min weather) so the Mac
+# isn't doing continuous HTTPS while trying to idle; pairs with the board's
 # Battery Save 2 min usage-poll floor.
-BTC_INTERVAL_SEC = 120
+BTC_INTERVAL_SEC = 30
 BTC_INTERVAL_BATTERY_SEC = 180
+BTC_CHART_INTERVAL_SEC = 300
+BTC_CHART_INTERVAL_BATTERY_SEC = 900
+BTC_CHART_MAX_AGE_SEC = 3600  # an older chart is dropped, not shown as "the last 24h"
 WEATHER_INTERVAL_SEC = 600
 WEATHER_INTERVAL_BATTERY_SEC = 1800
 
@@ -198,6 +202,29 @@ def fetch_btc():
     except (KeyError, TypeError, ValueError):
         pass
     return out
+
+
+def fetch_btc_chart():
+    return parse_klines(fetch_json(BTC_CHART_URL, 8, headers=USER_AGENT))
+
+
+def parse_klines(rows):
+    """Binance klines -> closes in whole dollars, oldest first; None when there
+    are too few to draw a line. Row = [openTime, open, high, low, close, ...]."""
+    closes = []
+    for row in rows if isinstance(rows, list) else []:
+        close = _float_or_none(row[4]) if isinstance(row, list) and len(row) > 4 else None
+        if close is not None and math.isfinite(close) and close > 0:
+            closes.append(round(close))
+    return closes if len(closes) >= 2 else None
+
+
+def btc_payload(btc, chart, chart_age_sec):
+    """fetch_btc()'s dict plus "chart" (optional). The last point becomes the
+    live price, so the line always ends at the number shown beside it."""
+    if not chart or chart_age_sec > BTC_CHART_MAX_AGE_SEC:
+        return btc
+    return dict(btc, chart=chart[:-1] + [round(btc["price"])])
 
 
 def wmo_condition(code):
@@ -345,21 +372,35 @@ def market_intervals():
     return BTC_INTERVAL_SEC, WEATHER_INTERVAL_SEC, AQI_INTERVAL_SEC
 
 
+def btc_chart_interval():
+    return BTC_CHART_INTERVAL_BATTERY_SEC if battery_save_active() else BTC_CHART_INTERVAL_SEC
+
+
 def market_loop():
-    # BTC ~2 min on AC / ~3 min on battery; weather 10 min / 30 min; AQI 15 min
+    # BTC 30s on AC / 3 min on battery, its chart 5 / 15 min; weather 10 min / 30 min; AQI 15 min
     # on both (an hourly-updating station gains nothing from polling faster).
     # Each keeps its last good value on failure so a transient outage doesn't
     # blank tiles.
     last_weather = 0.0
     last_aqi = 0.0
+    btc_chart, last_chart = None, 0.0  # last good chart and when it was fetched
 
     def body():
-        nonlocal last_weather, last_aqi
+        nonlocal last_weather, last_aqi, btc_chart, last_chart
         btc_iv, weather_iv, aqi_iv = market_intervals()
+        # Chart before price, each on its own: neither failure blocks the other.
+        # A failed chart is retried on the next price tick.
+        if time.time() - last_chart >= btc_chart_interval():
+            try:
+                chart = fetch_btc_chart()
+                if chart:
+                    btc_chart, last_chart = chart, time.time()
+            except Exception as e:
+                log_err(f"market_loop btc chart: {type(e).__name__}: {e}")
         try:
             btc = fetch_btc()
             if btc:
-                state_set("btc", btc)
+                state_set("btc", btc_payload(btc, btc_chart, time.time() - last_chart))
         except Exception as e:
             log_err(f"market_loop btc: {type(e).__name__}: {e}")
         now = time.time()

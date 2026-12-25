@@ -104,7 +104,7 @@ firmware file each one twins, loaded in this order:
 | `motion.js` | springs, velocity, rubber band, backlight animator (`motion.cpp`) |
 | `pages_common.js` | primitives, glyphs, corner, weather icons, pace sweep, left column, clock |
 | `page_status.js`, `page_usage.js`, `page_note.js`, `page_overview.js` | one page each |
-| `sheet_device.js`, `sheet_weather.js`, `strip.js` | the two sheets, the status strip |
+| `sheet_device.js`, `sheet_weather.js`, `sheet_btc.js`, `strip.js` | the three read-only sheets, the status strip |
 | `pages.js` | media pages (placeholder cats/movies, pane pages) and `render()` |
 | `theme.js` | `applyThemeTokens`, `applyContrast` |
 | `settings.js` | `SETTINGS[]`, the Settings screens, `applyEffectivePoll`, persistence (`settings.cpp`, `sd_store.cpp`) |
@@ -163,7 +163,7 @@ frame, so it can't show a one-frame glitch (flash, tear): those need eyes on
 the panel.
 
 Serial debug keys (`serial_debug.cpp` `serialCommand`): `n`/`p` next/prev page,
-`w`/`d`/`s` Weather/Device/Settings, `x` close sheets, `h` play the hourly
+`w`/`b`/`d`/`s` Weather/BTC/Device/Settings, `x` close sheets, `h` play the hourly
 signal now, `z` toggle screen
 sleep, `m` slow motion (every motion token x10, design.md 17), `g` dump the frame
 (`S3SHOT 480 320\n` + raw big-endian RGB565 + `\nS3END\n`), `F` load a fixture
@@ -251,7 +251,7 @@ a twin.
 | `display.cpp` | panel driver, present-time effects, the present gate (`presentFrame`, `pixelShiftTick`) |
 | `pages_common.cpp` | AA fills, primitives, glyphs, corner, weather glyphs, pace sweep, left column + BTC, clocks, month grid |
 | `page_status.cpp`, `page_usage.cpp`, `page_note.cpp`, `page_overview.cpp` | one page each |
-| `sheet_device.cpp`, `sheet_weather.cpp`, `strip.cpp` | the two sheets, the status strip |
+| `sheet_device.cpp`, `sheet_weather.cpp`, `sheet_btc.cpp`, `strip.cpp` | the three read-only sheets, the status strip |
 | `pages.cpp` | `render()`, the media pages with a static half (`catPanePage` etc.), media overlays |
 | `theme.cpp` | `applyThemeTokens`, `applyContrast` (runtime `TOK_COLOR_*`) |
 | `settings.cpp`, `nav.cpp` | Settings sheet, touch router + transitions |
@@ -286,7 +286,7 @@ a twin.
   pass -- nothing blocks, so a touch during motion is always read. Commit on
   touch-up with a 10px slop and a 120ms rearm from the last up; pressed states
   on the down. Carousel: the page halves (the 8px lean is the pressed state),
-  plus horizontal swipe. Sheets (Weather, Device Stats, Settings) rise from the
+  plus horizontal swipe. Sheets (Weather, BTC, Device Stats, Settings) rise from the
   bottom over a stepped scrim and dismiss by close glyph, tap-anywhere
   (read-only sheets) or drag down; Settings pushes details from the right and
   swipe-right pops; the list scrolls 1:1 with momentum and rubber-banding.
@@ -512,7 +512,8 @@ credentials). Optional tokens in `secrets.local.json` at the repo root
      `api.anthropic.com/api/oauth/usage` session/week percents + resets. Token
      read via `/usr/bin/security` (Keychain); never written to disk or
      returned. Last-good kept on failure; 429 backoff clamped 10–30 min.
-  3. `market_loop` — BTC (Binance, ~120s AC / ~180s battery), Bangkok weather
+  3. `market_loop` — BTC (Binance: price 30s AC / 180s battery; the 24h chart, 97
+     15-min closes, 5 / 15 min, dropped once 1 h old, last point = live price), Bangkok weather
      (Open-Meteo, 10 / 30 min), Bangkok AQI (15 min, battery too): aqicn.org station
      data when `AQICN_TOKEN` is set; without it or if it fails, keyless Air4Thai (Thai PCD
      stations: per-station US AQI from PM2.5/PM10/O3, median within 15 km),
@@ -536,7 +537,7 @@ credentials). Optional tokens in `secrets.local.json` at the repo root
   `{tokens,cost}`, `active_now`, `projects[{name,tokens}]`, `trend[7]`,
   `limits{session,week,week_model,credits}` (null until the keychain read
   works; `resets_in_sec` computed per request), `context{tokens,percent}`,
-  `btc{price,changePct}`, `weather{...,hourly[],daily[]}`, `aqi{aqi}` (each
+  `btc{price,changePct,chart?[]}`, `weather{...,hourly[],daily[]}`, `aqi{aqi}` (each
   null until its first fetch — clients keep last-known when absent),
   `note{text,size}` (**always an object**: clearing it must clear the board),
   `power{...}`, `clients[]`, `firmware{s3:{sha256,size,published,install?}}`,

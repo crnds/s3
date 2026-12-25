@@ -21,6 +21,7 @@ const uint16_t TOK_GRAY_6 = 0xFFFF;   // rgb(255,255,255)
 const uint16_t TOK_GRAY_5_HC = 0xBDF7;  // rgb(189,190,189) -- Increase Contrast's text.secondary
 const uint16_t TOK_CORAL_500 = 0xFB08;  // rgb(255,97,66)
 const uint16_t TOK_BTC_ORANGE = 0xF483;  // rgb(247,147,26) -- the Bitcoin logo disc
+const uint16_t TOK_BTC_AREA = 0x51A3;    // rgb(82,53,25) -- btc orange at 25% over gray.1
 const uint16_t TOK_CORAL_600 = 0xCA66;  // rgb(206,77,49)
 const uint16_t TOK_GREEN_500 = 0x2668;  // rgb(33,206,66)
 const uint16_t TOK_GREEN_WEDGE = 0x1B65;     // rgb(25,109,41) -- green.500 at 50% over gray.1
@@ -50,6 +51,7 @@ const uint16_t TOK_LIGHT_GREEN_SHINE_LO = 0x5DED;  // rgb(90,190,107)
 const uint16_t TOK_LIGHT_GREEN_SHINE_MID = 0x96B4; // rgb(148,215,165)
 const uint16_t TOK_LIGHT_GREEN_SHINE_HI = 0xD79B;  // rgb(214,243,222)
 const uint16_t TOK_LIGHT_AMBER = 0xBB60;         // rgb(189,109,0) -- warning and sun
+const uint16_t TOK_LIGHT_BTC_AREA = 0xE696;      // rgb(230,210,181) -- light amber at 25% over card
 const uint16_t TOK_LIGHT_CORAL = 0xD1E4;         // rgb(214,61,33) -- accent, 3.6:1 on the canvas
 const uint16_t TOK_LIGHT_CORAL_PRESSED = 0xA964; // rgb(173,45,33)
 
@@ -87,6 +89,8 @@ extern uint16_t TOK_COLOR_DATA_PACE_WEDGE;  // green.wedge | light wedge
 extern uint16_t TOK_COLOR_DATA_PACE_SHINE_LO;   // the pace-bar sweep ramp
 extern uint16_t TOK_COLOR_DATA_PACE_SHINE_MID;
 extern uint16_t TOK_COLOR_DATA_PACE_SHINE_HI;
+extern uint16_t TOK_COLOR_DATA_BTC;         // btc orange | light amber (raw orange is 2.1:1 on the light card)
+extern uint16_t TOK_COLOR_DATA_BTC_AREA;    // the fill under it: 25% over surface.card
 const uint16_t TOK_COLOR_DATA_SYSTEM = TOK_BLUE_500;
 extern uint16_t TOK_COLOR_CONTENT_SUN;      // sun.500 | light amber
 const uint16_t TOK_COLOR_CONTENT_RAIN = TOK_BLUE_500;

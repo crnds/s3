@@ -11,6 +11,7 @@ static uint32_t realMsAtFixture = 0;
 // Single-key commands over the USB serial port, so pages can be driven and
 // screenshotted without touching the board (tools/grab_screen.py):
 //   n / p   next / previous page        w / d / s   Weather / Device / Settings
+//   b       BTC sheet
 //   x       close any sheet             g           grab: raw frame dump
 //   z       toggle screen sleep         m           slow motion (x10) on/off
 static void closeSheetNow() {
@@ -106,6 +107,7 @@ void serialCommand(char c) {
       navGoToPage(c == 'n' ? (currentPage + 1) % PAGE_COUNT : (currentPage - 1 + PAGE_COUNT) % PAGE_COUNT, c == 'n');
       break;
     case 'w': closeSheetNow(); navOpenSheet(0); break;
+    case 'b': closeSheetNow(); navOpenSheet(3); break;
     case 'd': closeSheetNow(); navOpenSheet(1); break;
     case 's': closeSheetNow(); navOpenSheet(2); break;
     case 'x': navCloseSheet(); break;

@@ -54,7 +54,7 @@ from grab_screen import read_until  # noqa: E402
 W, H = 480, 320
 # screen -> serial keys that get there from page 0 (None = report only, below)
 PAGES = ["page%d" % i for i in range(8)]
-SHEETS = {"weather": "w", "device": "d", "settings": "s"}
+SHEETS = {"weather": "w", "btc": "b", "device": "d", "settings": "s"}
 REPORT_ONLY = {"page2", "page3", "page4", "page6",  # live cat/movie content on the board
                "device"}                           # live hardware numbers (the simulator shows constants)
 # Rects (x0, y0, x1, y1) ignored on every screen: the status strip's live group

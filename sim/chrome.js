@@ -48,6 +48,7 @@ function describeScreen() {
   if (STATE.settingsScreen === 'leaf') return 'SETTINGS: ' + rows()[STATE.settingsLeafIndex].label;
   if (STATE.settingsScreen === 'list') return STATE.settingsSection >= 0 ? 'SETTINGS: ' + SETTINGS[STATE.settingsSection].label : 'SETTINGS (list)';
   if (STATE.weatherPageOpen) return 'WEATHER (tap to close)';
+  if (STATE.btcPageOpen) return 'BTC PRICE (tap to close)';
   if (STATE.devicePageOpen) return 'DEVICE STATS (tap to close)';
   if (!STATE.haveData) return 'OFFLINE (cat GIFs)';
   const names = ['status', 'usage', 'cats', 'movies', 'status + cats', 'note', 'overview', 'stopwatch'];
@@ -121,6 +122,7 @@ canvas.addEventListener('keydown', (event) => {
   else if (k === 'w') { closeSheetNow(); navOpenSheet(0); }
   else if (k === 'd') { closeSheetNow(); navOpenSheet(1); }
   else if (k === 's') { closeSheetNow(); navOpenSheet(2); }
+  else if (k === 'b') { closeSheetNow(); navOpenSheet(3); }
   else if (k === 'x' || k === 'Escape') navCloseSheet();
   else if (k === 'm') motionTimeScale = motionTimeScale > 1 ? 1 : 10;
   else return;

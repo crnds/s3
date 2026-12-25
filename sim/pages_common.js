@@ -398,7 +398,8 @@ function drawBtcLogo(cx, cy) {
 // The rows keep the 60px card's places in a taller box (the Overview cell):
 // the extra height goes to the bottom.
 function drawBtcCard(cardX = TOK_LAYOUT_COL_LEFT_X, cardY = BTC_Y, cardW = TOK_LAYOUT_COL_LEFT_W, cardH = BTC_CARD_H) {
-  drawCard(cardX, cardY, cardW, cardH);
+  // Only the Status page's card is a target (nav.js), so only it is ever pressed.
+  drawCardSurface(cardX, cardY, cardW, cardH, NAV.pressedId === 'btc' ? TOK_COLOR_SURFACE_RAISED : TOK_COLOR_SURFACE_CARD);
   const x = cardX + TOK_SPACE_SM, w = cardW - 2 * TOK_SPACE_SM;
   const cy = cardY + TOK_SPACE_SM + BTC_LOGO_R;
   drawBtcLogo(x + BTC_LOGO_R, cy);

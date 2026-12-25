@@ -46,7 +46,7 @@ def full_state():
             "week_model": dict(win, name="Fable"),
             "credits": {"used": 0.41, "limit": 10.0, "percent": 4},
         },
-        "btc": {"price": 82893.0, "changePct": 1.25},
+        "btc": {"price": 82893.0, "changePct": 1.25, "chart": [82000, 82893]},
         "weather": u.weather_payload(
             33.3, 3, high=35, low=26,
             hourly=[{"h": 17, "tempC": 33, "code": 3}],

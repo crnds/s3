@@ -228,6 +228,7 @@ three text levels.
 | `coral.500` | `0xFB08` | 255, 97, 66 | Product accent (today's `COL_ACCENT`) |
 | `coral.600` | `0xCA66` | 206, 77, 49 | Pressed accent: coral.500 at about 80% |
 | `green.500` | `0x2668` | 33, 206, 66 | Today's `COL_GOOD` |
+| `btc.area` | `0x51A3` | 82, 53, 25 | Precomputed: the Bitcoin orange (`0xF483`) at 25% over gray.1, the BTC chart's fill |
 | `green.wedge` | `0x1B65` | 25, 109, 41 | Precomputed, for the clock's pace wedge (today's `COL_GOOD_50`) |
 | `green.shine.lo` / `.mid` / `.hi` | `0x5ECE` / `0x9734` / `0xD7BA` | 90,219,115 / 148,231,165 / 214,247,214 | The pace-bar highlight band (§12.7) |
 | `amber.500` | `0xFD20` | 255, 166, 0 | **New.** Warning |
@@ -264,6 +265,8 @@ part of the product palette. `0xFFE0` stays **only** here.
 | `color.data.usage` | coral.500 | Token-usage series (5h and week %, projects, 7-day trend, limits). |
 | `color.data.pace` | green.500 | Time elapsed in a window. It is the "safe line" that usage is compared against. |
 | `color.data.pace.wedge` | green.wedge | The clock's time-to-reset wedge. |
+| `color.data.btc` | btc orange | The BTC sheet's price line and its dot. Nothing else. |
+| `color.data.btc.area` | btc.area | The solid fill under that line; only over `surface.card`. |
 | `color.data.system` | blue.500 | Device resource meters. |
 | `color.content.sun` | sun.500 | Sun and lightning glyphs. |
 | `color.content.rain` | blue.500 | Rain glyph. |
@@ -375,6 +378,8 @@ darker twin instead of a new role. That includes the coral accent: `0xFB08` is
 | `color.status.success`, `color.data.pace` | green.500 | `0x1CA6` (25,150,49) |
 | `color.status.warning`, `color.content.sun` | amber.500 / sun.500 | `0xBB60` (189,109,0) |
 | `color.data.pace.wedge` | `green.wedge` | `0x8E12` (green at 50% over the light card) |
+| `color.data.btc` | `0xF483` | `0xBB60` (3.5:1; the raw orange is 2.1:1 on the light card) |
+| `color.data.btc.area` | `btc.area` `0x51A3` | `0xE696` (25% over the light card) |
 | `color.data.pace.shine.*` | green.shine.lo/mid/hi | `0x5DED` / `0x96B4` / `0xD79B` |
 | `color.content.snow`, `color.content.cloud` | gray.6, gray.5 | gray.4, `0x8C51` |
 
@@ -679,7 +684,7 @@ forward" has to stay symmetric and predictable whatever the layout. Only tappabl
 - Slot b's space is reserved even while its icon is hidden, so nothing jumps when Battery Save turns on.
 - Over media, slot b gets a `color.plate` backing (§11.20). Slot a's sleep pill is drawn bare, with no plate.
 
-**The close slot** (top-left, on every overlay, sheet and modal screen except Weather):
+**The close slot** (top-left, on every overlay, sheet and modal screen except Weather and BTC):
 
 | Glyph box | Hit box |
 |---|---|
@@ -689,7 +694,7 @@ It mirrors the system corner. The band y 0..43 across the top of these screens i
 **modal header** (§11.14): close or back in the slot, the title in headline at x 60, and the
 system corner on the right. Nothing else may share the band. The Weather sheet has no
 close glyph (a tap anywhere dismisses it), so its hero card takes the whole band instead,
-x 8..471, y 8..71 (its ink still 8 px clear of the system corner).
+x 8..471, y 8..71 (its ink still 8 px clear of the system corner). The BTC sheet does the same.
 
 **The status strip.** See §11.12.
 
@@ -725,7 +730,7 @@ the firmware glyph advances and the §5.2 tracking in the table below.)
 |---|---|---|
 | 5H limit | 128 × 104, pad 8 / 12 (compact) | **Width:** 148 inner. Worst-case top row `99%  WK  ! 167h` = 142 px ✓. At 100% the flag has no duration (`formatPaceDur` returns ""), so `100%  WK  !` = 113 ✓. The label-to-flag gap is `space.xs`. **Vertical:** numeral.lg 33 + 4 + usage meter 8 + 4 + pace meter 6 + 4 + caption `Resets 16:30` / `Resets Thu 05:00` (≤113 px) 17 + caption `in 4h 03m` / `in 6d 16h` (≤63 px) 17 = 93 of line boxes, starting `space.xs` below the card top. Measured on ink, the numeral's starts 6 px into its line and the last caption's ends 14 px into its: 10 px of air above and below. |
 | Week limit | 128 × 104, pad 8 / 12 | Same as 5H. The label stays `WK`: `WEEK` would push `99% WEEK ! 86h` to 149 px, over the 148 available. |
-| BTC (compact) | 128 × 60, pad 8 | Two rows, 8 px of air around and between the ink. **Row 1:** the 15 px logo (ink y+8..22) and the 24h change in `numeral.sm`, right-aligned to the content edge and centred on the logo (`+5%` 29, green / `-5%` red via `status.success` / `status.error`; the sign carries it without colour). **Row 2:** the price in `numeral.lg` on the full 112 inner width (`123,456` = 109 ✓); its ink ends 8 px above the card bottom. A wider price (≥ 1,000,000) steps down to `numeral.md`, then `numeral.sm`. |
+| BTC (compact) | 128 × 60, pad 8 | Two rows, 8 px of air around and between the ink. **Row 1:** the 15 px logo (ink y+8..22) and the 24h change in `numeral.sm`, right-aligned to the content edge and centred on the logo (`+5%` 29, green / `-5%` red via `status.success` / `status.error`; the sign carries it without colour). **Row 2:** the price in `numeral.lg` on the full 112 inner width (`123,456` = 109 ✓); its ink ends 8 px above the card bottom. A wider price (≥ 1,000,000) steps down to `numeral.md`, then `numeral.sm`. On the Status page only, the whole card is a target (→ BTC sheet, §11.25): pressed = `surface.raised`, no chevron (no room in 112 px), and its bottom-left corner (x < 56, y ≥ 280) goes to Device Stats. |
 | Clock (hero) | 284 × 192, pad 8 | **Side by side**, because the extra width lets the clock grow. Clock ⌀ 153 (r 76, up from today's 68) + 12 + readout column 103 = 268 ✓. The readout is numeral.lg `12:27` 75 px, 4, body `Thu 24 Sep` 92 px, 8, then the AQI badge (48 × 24) = 92 px tall, vertically centred (y 58..149). That keeps it clear of the corner slots, which end at y 31 plus 8 px of clearance. |
 | Weather (compact) | 284 × 72, pad 8 / 12 | Vertical: caption 17 + content.sm glyph 22 + caption 17 = 56 ✓. Horizontal: 304 inner (328 card) = H/L 20 + now 44 + **10** × 24 hourly (no disclosure column), hourly glyph at scale 0.9 (~18 px) ✓. |
 
@@ -984,7 +989,7 @@ At 30 Hz, fewer than 3 samples is too noisy to use.
 | **Vertical drag to scroll** | Lists | Tracks 1:1 from the grab. Past either end it rubber-bands; on release it continues with momentum. |
 | **Momentum** | Lists | Exponential deceleration, `v ← v · d^dt_ms` with `touch.decel` d = 0.995. That sits between Apple's 0.998 (normal) and 0.99 (snappy), because long coasts judder at 30 fps and cost presents. It comes to rest at `x + project(v)` (§12.4) and stops when \|v\| < 20 px/s. If it reaches an end while coasting, the remaining velocity passes to the rubber-band spring. A touch-down stops it dead, at its on-screen position. |
 | **Rubber band** | List ends; a sheet pulled above its open position | `rubberband(over, dim) = over · dim · 0.55 / (dim + 0.55 · \|over\|)`, with `dim` = viewport height. **No hard stops.** Today's list clamps at its ends (`settings.cpp:473–474`). On release it springs back (`motion.spring.standard`) with the release velocity. |
-| **Vertical drag to dismiss** | Sheets (Weather, Device Stats, Settings) | The sheet follows the finger down 1:1, and rubber-bands if pulled up. In Settings the list scrolls first; once it's at offset 0 and the drag goes down, the sheet itself moves (the iOS rule). **On release:** if \|v\| > `touch.flick.commit`, the velocity's direction decides (down dismisses, up stays open). Otherwise the projected position is compared with half the sheet height. The spring takes the release velocity (`motion.spring.flick` above `touch.flick.bounce`). |
+| **Vertical drag to dismiss** | Sheets (Weather, BTC, Device Stats, Settings) | The sheet follows the finger down 1:1, and rubber-bands if pulled up. In Settings the list scrolls first; once it's at offset 0 and the drag goes down, the sheet itself moves (the iOS rule). **On release:** if \|v\| > `touch.flick.commit`, the velocity's direction decides (down dismisses, up stays open). Otherwise the projected position is compared with half the sheet height. The spring takes the release velocity (`motion.spring.flick` above `touch.flick.bounce`). |
 | **Horizontal drag back** | Settings detail | The detail follows the finger to the right, revealing the list: the push path in reverse. Release rules are the same as for dismissing. |
 | **Horizontal swipe between pages** | Dashboard pages | This adds to the tap halves; it doesn't replace them. The current page and its neighbour track 1:1. The neighbour is rendered into a PSRAM frame on touch-down, the same frame the lean hint uses (§12.5). On release, the velocity's direction decides if \|v\| > `touch.flick.commit`; otherwise the projected offset is compared with 50%. The spring takes the release velocity. |
 | **Long press** | Reserved | 500 ms (`touch.longPress`). Only ever an *accelerator* for something a tap can also reach, never the only path. Unused in v1. |
@@ -1437,6 +1442,21 @@ on the clock. A disabled button is a dead tap (no press state, no page turn). Wh
 repaints just the readout band at ~30 Hz (`stopwatchTick`); the rest of the page stays at 1 Hz.
 Twin: `sim/page_stopwatch.js`. Offline, the cats own every page, so the stopwatch is hidden.
 
+### 11.25 BTC sheet (product-specific)
+
+- **Purpose:** the price and its last 24 hours. A cut-down `btcticker`: one line, no candles,
+  ranges, selectors or settings.
+- **Opens from** the Status page's BTC card only; the same card on other pages is not a target.
+- **Price card** (the Weather hero's box, 464 × 64): the logo, the price in `numeral.hero`,
+  then the 24h change (`numeral.md`, status colour, the sign as the second cue) over `24h`
+  (caption). The price goes `text.secondary` when the data is stale.
+- **Chart card** (464 × 232, y 80..311): 97 closes 15 min apart, scaled from the low (y 296) to
+  the high (y 96), a 1 px `separator` line at high, middle and low. A 2 px `data.btc` line over
+  a solid `data.btc.area`, and an r 4 dot on the live price. The three prices sit in their own
+  right-hand gutter (`numeral.sm`, secondary), so the line never runs under text.
+- **States:** price unknown = `--`; fewer than two points = "No chart yet" (§13.4).
+- **Redraws** when a poll lands or the data goes stale, never on a timer.
+
 ### 11.20 Media pane (cats)
 
 - **Purpose:** full-bleed or pane-filling animated content. It is also the offline screen.
@@ -1460,15 +1480,15 @@ settings, overlays and media. Sleep is checked first in hit-testing (§9.2).
 
 ### 11.22 Sheet
 
-- **Purpose:** the modal level above the carousel: Weather, Device Stats and Settings.
+- **Purpose:** the modal level above the carousel: Weather, BTC, Device Stats and Settings.
 - **Anatomy:** the full 480 × 320 canvas; the modal header band (the close slot, a title or
   hero, the system corner); content. There's no status strip.
 - **Enter:** rises from the bottom edge, where its trigger is (§12.5), with
   `motion.spring.sheet`. The page behind steps through the scrim (§8.4).
 - **Dismiss**, always downward along the path it came in:
-  - the close glyph (every sheet but Weather, which has none)
+  - the close glyph (every sheet but Weather and BTC, which have none)
   - a vertical drag down (§9.4), with velocity handoff
-  - **tap anywhere**, on read-only sheets only (Weather and Device Stats have no other
+  - **tap anywhere**, on read-only sheets only (Weather, BTC and Device Stats have no other
     targets). Settings has targets, so a stray tap there must never close it.
 - **States:** rest; dragging (1:1, with the scrim tracking the travel); settling (a spring,
   interruptible, so grabbing it mid-flight takes over from where it is).
@@ -1582,7 +1602,7 @@ Why springs rather than today's 180 ms ease-out cubic:
 |---|---|---|
 | Next or previous page | `motion.spring.standard` | **X.** Next comes in from the right, previous from the left. A swipe tracks the finger 1:1. |
 | Push a detail (Settings list → detail) | `motion.spring.standard` | **X.** The detail comes in from the right. Back sends it out to the right, and a rightward swipe tracks 1:1. |
-| Open a sheet (Weather, Device Stats, Settings) | `motion.spring.sheet` | **Y.** Rises from the bottom while the page behind dims 100 → 75 → 50% (§8.4). |
+| Open a sheet (Weather, BTC, Device Stats, Settings) | `motion.spring.sheet` | **Y.** Rises from the bottom while the page behind dims 100 → 75 → 50% (§8.4). |
 | Dismiss a sheet | `motion.spring.standard`, or `.flick` after momentum | **Y.** Drops back down along the path it came up. |
 | Sleep and wake | Backlight fade (§12.10) | — |
 | Data updates | Cut | Values change in place. |
@@ -1710,6 +1730,7 @@ brightness jumps are easiest to avoid.
               | Weather      |  | Device Stats  |     | Settings (list)  | ---------> | Detail      |
               | overlay      |  | overlay       |     | modal root       | <--------- | (option grid)|
               +--------------+  +---------------+     +------------------+    back    +-------------+
+  BTC card (Status page only) -> BTC sheet, the same kind as Weather
   SYSTEM: sleep (corner, any screen) . offline = media screen . AP setup . boot splash
 ```
 
